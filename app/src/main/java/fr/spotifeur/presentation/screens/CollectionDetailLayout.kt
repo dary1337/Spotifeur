@@ -212,7 +212,8 @@ internal fun CollectionDetailLayout(
                 headerHeight = currentTopBarHeightDp,
                 headerImageRequestSize = headerImageRequestSize,
                 onBackPressed = { navController.popBackStack() },
-                onPlayClick = { ui.shuffleItem(item) }
+                onPlayClick = { ui.shuffleItem(item) },
+                shuffleEnabled = ui.rememberShuffleEnabled(),
             )
                 }
     }

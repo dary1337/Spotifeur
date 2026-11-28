@@ -394,6 +394,7 @@ fun ArtistDetailScreen(
                 headerImageRequestSize = headerImageRequestSize,
                 onBackPressed = { navController.popBackStack() },
                 onPlayClick = { ui.playSongsShuffled(songs, artist.name) },
+                shuffleEnabled = ui.rememberShuffleEnabled(),
             )
         }
     }
@@ -525,6 +526,7 @@ private fun CustomCollapsingTopBar(
     headerImageRequestSize: Size,
     onBackPressed: () -> Unit,
     onPlayClick: () -> Unit,
+    shuffleEnabled: Boolean,
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
     val statusBarColor = if (LocalSpotifeurDarkTheme.current) Color.Black.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.4f)
@@ -674,15 +676,9 @@ private fun CustomCollapsingTopBar(
                     }
                 }
 
-                // Botón de Play
-                LargeExtendedFloatingActionButton(
+                ShuffleFab(
+                    shuffleEnabled = shuffleEnabled,
                     onClick = onPlayClick,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = DetailFabShape,
-                    // Shadows of concave outlines are re-tessellated by the renderer on every
-                    // frame: with this 360-point star it saturates it and freezes the UI.
-                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp)
@@ -691,9 +687,7 @@ private fun CustomCollapsingTopBar(
                             scaleY = fabScale
                             alpha = fabScale
                         }
-                ) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))
-                }
+                )
             }
         }
     }

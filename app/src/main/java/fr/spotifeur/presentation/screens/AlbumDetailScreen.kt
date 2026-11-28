@@ -81,6 +81,9 @@ import fr.spotifeur.R
 import fr.spotifeur.data.model.Song
 import fr.spotifeur.data.model.Album
 import fr.spotifeur.presentation.viewmodel.PlayerViewModel
+import androidx.compose.animation.animateColorAsState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -144,7 +147,8 @@ internal fun CollapsingAlbumTopBar(
     headerImageRequestSize: Size,
     onHeaderArtworkState: ((AsyncImagePainter.State) -> Unit)? = null,
     onBackPressed: () -> Unit,
-    onPlayClick: () -> Unit
+    onPlayClick: () -> Unit,
+    shuffleEnabled: Boolean,
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
     val statusBarColor =
@@ -291,14 +295,9 @@ internal fun CollapsingAlbumTopBar(
                     }
                 }
 
-                LargeExtendedFloatingActionButton(
+                ShuffleFab(
+                    shuffleEnabled = shuffleEnabled,
                     onClick = onPlayClick,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    shape = DetailFabShape,
-                    // Shadows of concave outlines are re-tessellated by the renderer on every
-                    // frame: with this 360-point star it saturates it and freezes the UI.
-                    elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp)
@@ -307,15 +306,41 @@ internal fun CollapsingAlbumTopBar(
                             scaleY = fabScale
                             alpha = fabScale
                         }
-                ) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))
-                }
+                )
             }
         }
     }
 }
 
 internal val DetailFabShape = RoundedStarShape(sides = 8, curve = 0.05, rotation = 0f)
+
+/** Shuffle play, drawn as a toggle: filled only while shuffle is on. */
+@Composable
+internal fun ShuffleFab(shuffleEnabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(if (shuffleEnabled) colors.primary else colors.secondaryContainer, label = "shuffleFabContainer")
+    val content by animateColorAsState(if (shuffleEnabled) colors.onPrimary else colors.onSecondaryContainer, label = "shuffleFabContent")
+    LargeExtendedFloatingActionButton(
+        onClick = onClick,
+        containerColor = container,
+        contentColor = content,
+        shape = DetailFabShape,
+        // Shadows of concave outlines are re-tessellated by the renderer on every
+        // frame: with this 360-point star it saturates it and freezes the UI.
+        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
+        modifier = modifier,
+    ) {
+        Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.common_shuffle_play_album))
+    }
+}
+
+/** Shuffle state alone, so a page header does not recompose on every playback change. */
+@Composable
+internal fun PlayerViewModel.rememberShuffleEnabled(): Boolean {
+    val flow = remember(this) { stablePlayerState.map { it.isShuffleEnabled }.distinctUntilChanged() }
+    val initial = remember(this) { stablePlayerState.value.isShuffleEnabled }
+    return flow.collectAsStateWithLifecycle(initial).value
+}
 
 /** Buttons of an album or artist page, laid out as chosen in Settings. */
 @Composable
