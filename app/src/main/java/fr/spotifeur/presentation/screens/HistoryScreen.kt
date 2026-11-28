@@ -9,7 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -84,8 +85,8 @@ internal fun HistoryScreen(model: SpotifeurModel, navController: NavHostControll
     val yesterday = stringResource(R.string.history_yesterday)
     val zone = ZoneId.systemDefault()
     val dayFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL) }
-    val timeFormat = remember { DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT) }
     fun dayOf(entry: HistoryEntry) = Instant.ofEpochMilli(entry.playedAt).atZone(zone).toLocalDate()
+    val days = remember(list) { list.indices.groupBy { dayOf(list[it]) }.toList() }
     fun dayLabel(day: LocalDate) = when (day) {
         LocalDate.now(zone) -> today
         LocalDate.now(zone).minusDays(1) -> yesterday
@@ -128,24 +129,21 @@ internal fun HistoryScreen(model: SpotifeurModel, navController: NavHostControll
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(fr.spotifeur.presentation.components.listSpacing()),
                 ) {
-                    itemsIndexed(list, key = { index, entry -> "$index:${entry.playedAt}:${entry.track.id}" }) { index, entry ->
-                        val day = dayOf(entry)
-                        if (index == 0 || dayOf(list[index - 1]) != day) Text(
-                            dayLabel(day), style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = if (index == 0) 4.dp else 16.dp, bottom = 4.dp),
-                        )
-                        val song = songs[index]
-                        val current = stable.currentSong?.id == song.id
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    days.forEach { (day, indices) ->
+                        stickyHeader(key = "day:$day") {
                             Text(
-                                Instant.ofEpochMilli(entry.playedAt).atZone(zone).format(timeFormat),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1, softWrap = false,
-                                modifier = Modifier.width(64.dp),
+                                dayLabel(day),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.background)
+                                    .padding(start = 4.dp, top = 12.dp, bottom = 8.dp),
                             )
+                        }
+                        items(indices, key = { index -> "$index:${list[index].playedAt}:${list[index].track.id}" }) { index ->
+                            val song = songs[index]
+                            val current = stable.currentSong?.id == song.id
                             EnhancedSongListItem(
-                                modifier = Modifier.weight(1f),
                                 song = song,
                                 isPlaying = current && stable.isPlaying,
                                 isCurrentSong = current,
