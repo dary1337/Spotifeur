@@ -50,6 +50,7 @@ fun NavController.navigateSafelyReplacing(
 
 fun NavController.navigateToTopLevelSafely(route: String): Boolean {
     val startDestinationId = runCatching { graph.startDestinationId }.getOrNull() ?: return false
+    TabSwitch.mark()
     navigate(route) {
         popUpTo(startDestinationId) {
             saveState = true
