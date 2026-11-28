@@ -187,14 +187,12 @@ fun RowScope.CustomNavigationBarItem(
             enter = fadeIn(animationSpec = tween(200, delayMillis = 50)),
             exit = fadeOut(animationSpec = tween(100))
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
             Box(
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(top = 2.dp)
             ) {
                 ProvideTextStyle(
                     value = MaterialTheme.typography.labelMedium.copy(
                         color = textColor,
-                        fontSize = 13.sp,
                         fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
                     )
                 ) {
