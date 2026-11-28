@@ -262,7 +262,7 @@ fun SpotifeurMain(model: SpotifeurModel) {
                             navBarStyle = navBarStyle,
                             compactMode = navBarCompactMode,
                             bottomBarPadding = bottomBarPadding,
-                            onSearchIconDoubleTap = {},
+                            onSearchIconDoubleTap = { playerViewModel.searchFieldFocusRequested.value = true },
                             modifier = Modifier.fillMaxSize()
                         )
                     }

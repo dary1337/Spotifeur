@@ -52,6 +52,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -108,6 +111,17 @@ fun SearchScreen(
     var filter by rememberSaveable { mutableStateOf(SearchFilterType.ALL) }
     var selected by remember { mutableStateOf<Song?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val searchFieldFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        ui.searchFieldFocusRequested.collect { requested ->
+            if (!requested) return@collect
+            // The field may not be attached yet when the tab was opened by the same double tap.
+            withFrameNanos { }
+            searchFieldFocus.requestFocus()
+            keyboard?.show()
+            ui.searchFieldFocusRequested.value = false
+        }
+    }
     val statusBarTopInset = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
     val colorScheme = MaterialTheme.colorScheme
     val appSettings by ui.settings.collectAsStateWithLifecycle()
@@ -182,6 +196,7 @@ fun SearchScreen(
                                 },
                                 expanded = false,
                                 onExpandedChange = { onSearchBarActiveChange(false) },
+                                modifier = Modifier.focusRequester(searchFieldFocus),
                                 placeholder = {
                                     Text(
                                         stringResource(R.string.search_placeholder),

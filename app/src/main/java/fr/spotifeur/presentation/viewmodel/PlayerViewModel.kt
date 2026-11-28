@@ -573,6 +573,8 @@ class PlayerViewModel(val model: SpotifeurModel, private val scope: CoroutineSco
     val downloads: StateFlow<Map<String, DownloadedTrack>> = DownloadCenter.downloads
     val downloadCollections = DownloadCenter.collections
     val requestedLibraryTab = MutableStateFlow<String?>(null)
+    /** Set by a double tap on the Search tab; the search screen focuses its field and clears it. */
+    val searchFieldFocusRequested = MutableStateFlow(false)
     private val downloadJobs = mutableMapOf<String, kotlinx.coroutines.Job>()
     private val mutableDownloadPreparations = MutableStateFlow<Set<String>>(emptySet())
     val downloadPreparations = mutableDownloadPreparations.asStateFlow()
