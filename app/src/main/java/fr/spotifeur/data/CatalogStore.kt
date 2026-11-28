@@ -49,6 +49,7 @@ internal fun encodeLibrary(library: HomeLibrary): String = JSONObject()
     .put("savedTrackCount", library.savedTrackCount)
     .put("savedTrackUris", JSONArray(library.savedTrackUris))
     .put("savedTracksLoaded", library.savedTracksLoaded)
+    .put("addedAtMs", JSONObject(library.addedAtMs as Map<*, *>))
     .toString()
 
 internal fun decodeLibrary(text: String): HomeLibrary? = try {
@@ -62,6 +63,7 @@ internal fun decodeLibrary(text: String): HomeLibrary? = try {
         savedTrackCount = json.getInt("savedTrackCount"),
         savedTrackUris = (0 until uris.length()).map(uris::getString),
         savedTracksLoaded = json.getInt("savedTracksLoaded"),
+        addedAtMs = json.optJSONObject("addedAtMs")?.let { dates -> dates.keys().asSequence().associateWith(dates::getLong) }.orEmpty(),
     )
 } catch (_: org.json.JSONException) { null }
 

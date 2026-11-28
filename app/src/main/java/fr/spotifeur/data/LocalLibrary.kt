@@ -127,7 +127,11 @@ class LocalLibrary(context: Context) {
 }
 
 /** A multi-service playlist: stored on this device, it can hold Spotify, YouTube Music and local tracks. */
-data class LocalPlaylist(val id: String, val name: String, val tracks: List<Music>, val cover: String? = null) {
+data class LocalPlaylist(
+    val id: String, val name: String, val tracks: List<Music>, val cover: String? = null,
+    /** 0 for playlists made before the date was recorded. */
+    val createdAtMs: Long = 0,
+) {
     fun asMusic(): Music = Music(
         id = id, title = name, kind = MusicKind.Playlist,
         subtitle = fr.spotifeur.utils.formatSongCount(tracks.size),
@@ -143,7 +147,7 @@ class LocalPlaylistStore(context: Context) {
 
     fun get(id: String): LocalPlaylist? = mutable.value.firstOrNull { it.id == id }
     fun create(name: String, tracks: List<Music> = emptyList()): LocalPlaylist {
-        val playlist = LocalPlaylist(LOCAL_PLAYLIST_PREFIX + UUID.randomUUID(), name.trim(), tracks)
+        val playlist = LocalPlaylist(LOCAL_PLAYLIST_PREFIX + UUID.randomUUID(), name.trim(), tracks, createdAtMs = System.currentTimeMillis())
         write(listOf(playlist) + mutable.value)
         return playlist
     }
@@ -173,7 +177,8 @@ class LocalPlaylistStore(context: Context) {
 internal fun encodeLocalPlaylists(items: List<LocalPlaylist>): String = JSONArray().apply {
     items.forEach { playlist ->
         put(JSONObject().put("id", playlist.id).put("name", playlist.name).put("tracks", JSONArray(encodePins(playlist.tracks)))
-            .apply { playlist.cover?.let { put("cover", it) } })
+            .apply { playlist.cover?.let { put("cover", it) } }
+            .apply { if (playlist.createdAtMs > 0) put("createdAtMs", playlist.createdAtMs) })
     }
 }.toString()
 
@@ -184,7 +189,7 @@ internal fun decodeLocalPlaylists(encoded: String?): List<LocalPlaylist> {
         List(array.length()) { index ->
             val entry = array.getJSONObject(index)
             LocalPlaylist(entry.getString("id"), entry.getString("name"), decodePins(entry.getJSONArray("tracks").toString()),
-                entry.optString("cover").takeIf(String::isNotBlank))
+                entry.optString("cover").takeIf(String::isNotBlank), entry.optLong("createdAtMs"))
         }.filter { it.id.startsWith(LOCAL_PLAYLIST_PREFIX) }
     } catch (_: org.json.JSONException) { emptyList() }
 }

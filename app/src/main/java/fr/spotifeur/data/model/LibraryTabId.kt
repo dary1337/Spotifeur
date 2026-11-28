@@ -6,6 +6,7 @@ import fr.spotifeur.R
 
 @Immutable
 enum class LibraryTabId(val storageKey: String, @StringRes val titleRes: Int) {
+    ALL("ALL", R.string.library_tab_all),
     PLAYLISTS("PLAYLISTS", R.string.library_tab_playlists),
     LIKED("LIKED", R.string.library_tab_liked),
     ALBUMS("ALBUMS", R.string.library_tab_albums),

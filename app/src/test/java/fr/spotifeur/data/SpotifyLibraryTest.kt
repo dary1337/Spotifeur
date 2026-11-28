@@ -70,4 +70,27 @@ class SpotifyLibraryTest {
         assertEquals(3, page.rawCount)
         assertTrue(page.hasMore)
     }
+
+    @Test
+    fun rootlistKeepsTheDateEachListedPlaylistWasAdded() {
+        val dated = "spotify:playlist:0000000000000000000001"
+        val undated = "spotify:playlist:0000000000000000000002"
+        val response = proto {
+            writeInt32(2, 3)
+            writeByteArray(5, proto {
+                writeByteArray(3, proto { writeString(1, dated); writeByteArray(2, proto { writeString(1, "me"); writeInt64(2, 1_794_000_000_123) }) })
+                writeByteArray(3, proto { writeString(1, undated) })
+                writeByteArray(3, proto { writeString(1, "spotify:start-group:folder:Music"); writeByteArray(2, proto { writeInt64(2, 5) }) })
+                repeat(3) { writeByteArray(4, proto { writeSInt32(9, 200) }) }
+            })
+        }
+        val page = decodeRootlistPage(response)
+        assertEquals(mapOf(dated to 1_794_000_000_123), page.addedAtMs)
+    }
+
+    @Test
+    fun libraryDatesSurviveTheOnDiskCache() {
+        val library = HomeLibrary(emptyList(), emptyList(), emptyList(), emptyList(), 0, addedAtMs = mapOf("spotify:album:1" to 1_794_000_000_000))
+        assertEquals(library.addedAtMs, decodeLibrary(encodeLibrary(library))?.addedAtMs)
+    }
 }

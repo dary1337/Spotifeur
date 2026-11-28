@@ -355,4 +355,9 @@
     <string name="queue_section_next_from">Next from: %1$s</string>
     <string name="settings_search_sources_title">Choose the search source</string>
     <string name="settings_search_sources_subtitle">Shows All, Spotify, YouTube and Device above the results. Hidden, every search reads all sources.</string>
+    <string name="library_tab_all">All</string>
+    <string name="library_kind_playlist">Playlist</string>
+    <string name="library_kind_album">Album</string>
+    <string name="library_kind_track">Song</string>
+    <string name="library_item_pinned">Pinned</string>
 </resources>

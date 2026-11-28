@@ -734,7 +734,7 @@ class SpotifeurModel(private val app: Application) : AndroidViewModel(app) {
         val merged = if (loading && content.savedTracksLoaded == 0 && previous != null) content.copy(
             albums = previous.albums, artists = previous.artists, savedTracks = previous.savedTracks,
             savedTrackCount = previous.savedTrackCount, savedTrackUris = previous.savedTrackUris,
-            savedTracksLoaded = previous.savedTracksLoaded,
+            savedTracksLoaded = previous.savedTracksLoaded, addedAtMs = previous.addedAtMs + content.addedAtMs,
         ) else content
         // A read can predate a like: confirmed changes stay on top for as long as the service may lag.
         val now = System.currentTimeMillis()
@@ -910,7 +910,10 @@ class SpotifeurModel(private val app: Application) : AndroidViewModel(app) {
         val created = spotifyPlaylists.create(name, tracks, published)
         ui.register(created)
         val current = mutableLibrary.value.content
-        if (current != null) installLibrary(current.copy(playlists = listOf(created) + current.playlists.filterNot { it.id == created.id }), false)
+        if (current != null) installLibrary(current.copy(
+            playlists = listOf(created) + current.playlists.filterNot { it.id == created.id },
+            addedAtMs = current.addedAtMs + (created.id to System.currentTimeMillis()),
+        ), false)
         mutableDetails.update { it + (created.id to DetailUi(CatalogDetail(created, tracks, total = tracks.size))) }
         withContext(Dispatchers.IO) { store.saveDetail(created.id, CatalogDetail(created, tracks, total = tracks.size)) }
         return created

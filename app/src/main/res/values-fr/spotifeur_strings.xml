@@ -355,4 +355,9 @@
     <string name="queue_section_next_from">À suivre dans : %1$s</string>
     <string name="settings_search_sources_title">Choisir la source de recherche</string>
     <string name="settings_search_sources_subtitle">Affiche Tout, Spotify, YouTube et Appareil au-dessus des résultats. Masqué, chaque recherche porte sur toutes les sources.</string>
+    <string name="library_tab_all">Tout</string>
+    <string name="library_kind_playlist">Playlist</string>
+    <string name="library_kind_album">Album</string>
+    <string name="library_kind_track">Titre</string>
+    <string name="library_item_pinned">Épinglé</string>
 </resources>

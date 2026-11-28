@@ -16,6 +16,8 @@ data class HomeLibrary(
     val savedTrackUris: List<String> = emptyList(),
     /** Number of raw collection URIs consumed, including unavailable metadata entries. */
     val savedTracksLoaded: Int = 0,
+    /** When each playlist, album and artist entered the library, in epoch milliseconds. */
+    val addedAtMs: Map<String, Long> = emptyMap(),
 )
 
 /** Reads the user's Playlist4 rootlist and collection-v2 sets. No Web API scopes are involved. */
@@ -63,12 +65,14 @@ internal class SpotifyLibrary(
         val collection = async { component { collection(username, "collection") } }
         val artists = async { component { collection(username, "artist") } }
         val root = playlists.await()
-        onUpdate(HomeLibrary(root.value.orEmpty(), emptyList(), emptyList(), emptyList(), 0, root.error))
+        onUpdate(HomeLibrary(root.value?.items.orEmpty(), emptyList(), emptyList(), emptyList(), 0, root.error,
+            addedAtMs = previous?.addedAtMs.orEmpty() + root.value?.addedAtMs.orEmpty()))
         val saved = collection.await()
         val followed = artists.await()
-        val savedUris = saved.value.orEmpty()
-        val trackUris = saved.value?.filter { it.startsWith("spotify:track:") } ?: previous?.savedTrackUris.orEmpty()
-        val otherUris = savedUris.filterNot { it.startsWith("spotify:track:") } + followed.value.orEmpty()
+        val savedUris = saved.value?.map { it.first }.orEmpty()
+        val trackUris = if (saved.value != null) savedUris.filter { it.startsWith("spotify:track:") } else previous?.savedTrackUris.orEmpty()
+        val savedOthers = (saved.value.orEmpty() + followed.value.orEmpty()).filterNot { it.first.startsWith("spotify:track:") }
+        val otherUris = savedOthers.map { it.first }
         previous?.let { catalog.seed(it.albums + it.artists + it.savedTracks) }
         val hydrated = component { catalog.hydrate(otherUris + trackUris.take(INITIAL_SAVED_TRACKS)) }
         val music = hydrated.value.orEmpty().associateBy(Music::id)
@@ -82,7 +86,7 @@ internal class SpotifyLibrary(
         var loaded = if (hydrated.value != null) minOf(INITIAL_SAVED_TRACKS, trackUris.size) else 0
         while (loaded < trackUris.size && trackUris[loaded] in known) loaded++
         HomeLibrary(
-            playlists = root.value ?: previous?.playlists.orEmpty(),
+            playlists = root.value?.items ?: previous?.playlists.orEmpty(),
             albums = if (saved.value != null && hydrated.value != null) otherUris.mapNotNull(music::get).filter { it.kind == MusicKind.Album }.distinctBy(Music::id)
                 else previous?.albums.orEmpty(),
             artists = if (followed.value != null && hydrated.value != null) otherUris.mapNotNull(music::get).filter { it.kind == MusicKind.Artist }.distinctBy(Music::id)
@@ -92,11 +96,17 @@ internal class SpotifyLibrary(
             warning = warning,
             savedTrackUris = trackUris,
             savedTracksLoaded = loaded,
-        )
+        ).let { library ->
+            val present = (library.playlists + library.albums + library.artists).mapTo(HashSet(), Music::id)
+            val dates = previous?.addedAtMs.orEmpty() + root.value?.addedAtMs.orEmpty() +
+                savedOthers.associate { (uri, seconds) -> uri to seconds * 1000 }
+            library.copy(addedAtMs = dates.filterKeys { it in present })
+        }
     }
 
-    private suspend fun rootlist(username: String): List<Music> {
+    private suspend fun rootlist(username: String): RootlistPage {
         val items = mutableListOf<Music>()
+        val addedAt = mutableMapOf<String, Long>()
         var from = 0
         while (true) {
             val url = spotifyUrl("playlist/v2/user").newBuilder().addPathSegment(username)
@@ -107,13 +117,16 @@ internal class SpotifyLibrary(
             val bytes = authenticatedSpotifyRequest(transport, session, url, "Saved playlists")
             val decoded = decodeRootlistPage(bytes)
             items += decoded.items
+            addedAt += decoded.addedAtMs
             from += decoded.rawCount
             if (!decoded.hasMore || decoded.rawCount == 0) break
         }
-        return items.distinctBy(Music::id)
+        val distinct = items.distinctBy(Music::id)
+        return RootlistPage(distinct, distinct.size, false, addedAt)
     }
 
-    private suspend fun collection(username: String, set: String): List<String> {
+    /** Saved URIs with the second each was added, newest first. */
+    private suspend fun collection(username: String, set: String): List<Pair<String, Long>> {
         val found = linkedMapOf<String, Int>()
         var token = ""
         val seen = mutableSetOf<String>()
@@ -135,7 +148,7 @@ internal class SpotifyLibrary(
             token = page.nextPage.orEmpty()
             if (token.isEmpty()) break
         }
-        return found.entries.sortedByDescending { it.value }.map { it.key }
+        return found.entries.sortedByDescending { it.value }.map { it.key to it.value.toLong() }
     }
 
     private data class Component<T>(val value: T?, val error: String?)
@@ -154,7 +167,9 @@ internal class SpotifyLibrary(
 private const val INITIAL_SAVED_TRACKS = 120
 
 /** A like or unlike the service has not reflected yet, whatever a library read says in the meantime. */
-internal data class FavoriteChange(val item: Music, val saved: Boolean, val confirmedAtMs: Long? = null)
+internal data class FavoriteChange(
+    val item: Music, val saved: Boolean, val confirmedAtMs: Long? = null, val madeAtMs: Long = System.currentTimeMillis(),
+)
 
 internal fun applyFavoriteChanges(content: HomeLibrary, changes: Collection<FavoriteChange>): HomeLibrary =
     changes.fold(content) { library, change ->
@@ -179,11 +194,15 @@ internal fun applyFavoriteChanges(content: HomeLibrary, changes: Collection<Favo
                     else -> library
                 }
             }
-            MusicKind.Album -> library.copy(albums = changedList(library.albums, change))
-            MusicKind.Artist -> library.copy(artists = changedList(library.artists, change))
+            MusicKind.Album -> library.copy(albums = changedList(library.albums, change), addedAtMs = datedFor(library, change))
+            MusicKind.Artist -> library.copy(artists = changedList(library.artists, change), addedAtMs = datedFor(library, change))
             else -> library
         }
     }
+
+private fun datedFor(library: HomeLibrary, change: FavoriteChange): Map<String, Long> =
+    if (change.saved && change.item.id !in library.addedAtMs) library.addedAtMs + (change.item.id to change.madeAtMs)
+    else library.addedAtMs
 
 private fun changedList(items: List<Music>, change: FavoriteChange): List<Music> {
     val present = items.any { it.id == change.item.id }
@@ -226,7 +245,9 @@ internal fun decodeCollectionPage(bytes: ByteArray): CollectionPage {
     )
 }
 
-internal data class RootlistPage(val items: List<Music>, val rawCount: Int, val hasMore: Boolean)
+internal data class RootlistPage(
+    val items: List<Music>, val rawCount: Int, val hasMore: Boolean, val addedAtMs: Map<String, Long> = emptyMap(),
+)
 
 internal fun decodeRootlistPage(bytes: ByteArray): RootlistPage {
     val response = Proto(bytes)
@@ -247,7 +268,13 @@ internal fun decodeRootlistPage(bytes: ByteArray): RootlistPage {
             note = attrs?.text(2).orEmpty(), ownerUsername = info?.text(5),
         )
     }
+    val listed = music.mapTo(HashSet(), Music::id)
+    // Playlist4 item attributes: 2 = the millisecond the playlist was added to the rootlist.
+    val addedAt = items.mapNotNull { item ->
+        val uri = item.text(1)?.let(::canonicalMusicUri)?.takeIf { it in listed } ?: return@mapNotNull null
+        item.message(2)?.long(2)?.takeIf { it > 0 }?.let { uri to it }
+    }.toMap()
     val from = contents?.number(1) ?: 0
     val total = response.number(2) ?: items.size
-    return RootlistPage(music, items.size, contents?.number(2) == 1 || from + items.size < total)
+    return RootlistPage(music, items.size, contents?.number(2) == 1 || from + items.size < total, addedAt)
 }

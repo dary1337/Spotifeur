@@ -75,7 +75,9 @@ import fr.spotifeur.data.model.toSong
 import fr.spotifeur.presentation.components.AlbumGridItemRedesigned
 import fr.spotifeur.presentation.components.AlbumListItem
 import fr.spotifeur.presentation.components.ArtistListItem
+import fr.spotifeur.presentation.components.LibraryOverviewItem
 import fr.spotifeur.presentation.components.LibrarySortBottomSheet
+import fr.spotifeur.data.libraryOverview
 import fr.spotifeur.presentation.components.MiniPlayerHeight
 import fr.spotifeur.presentation.components.MusicOptionsHost
 import fr.spotifeur.presentation.components.PlaylistItem
@@ -97,11 +99,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
-private val accountTabs = listOf(LibraryTabId.PLAYLISTS, LibraryTabId.LIKED, LibraryTabId.ALBUMS, LibraryTabId.ARTISTS, LibraryTabId.LOCAL, LibraryTabId.DOWNLOADS)
+private val accountTabs = listOf(LibraryTabId.ALL, LibraryTabId.PLAYLISTS, LibraryTabId.LIKED, LibraryTabId.ALBUMS, LibraryTabId.ARTISTS, LibraryTabId.LOCAL, LibraryTabId.DOWNLOADS)
 /** Without a Spotify account there are no liked songs, saved albums or followed artists. */
-private val guestTabs = listOf(LibraryTabId.PLAYLISTS, LibraryTabId.LOCAL, LibraryTabId.DOWNLOADS)
+private val guestTabs = listOf(LibraryTabId.ALL, LibraryTabId.PLAYLISTS, LibraryTabId.LOCAL, LibraryTabId.DOWNLOADS)
 
 private fun sortOptions(tab: LibraryTabId): List<SortOption> = when (tab) {
+    LibraryTabId.ALL -> listOf(SortOption.AlbumDateAdded, SortOption.PlaylistNameAZ, SortOption.PlaylistNameZA)
     LibraryTabId.PLAYLISTS -> listOf(SortOption.SongDefaultOrder, SortOption.PlaylistNameAZ, SortOption.PlaylistNameZA)
     LibraryTabId.ALBUMS -> listOf(
         SortOption.SongDefaultOrder, SortOption.AlbumTitleAZ, SortOption.AlbumTitleZA,
@@ -161,6 +164,7 @@ fun LibraryScreen(model: SpotifeurModel, navController: NavHostController, paddi
     val localTitle = stringResource(R.string.library_tab_local)
     val downloads by ui.downloads.collectAsStateWithLifecycle()
     val downloadsTitle = stringResource(R.string.library_tab_downloads)
+    val pins by model.pins.collectAsStateWithLifecycle()
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.currentPage }.distinctUntilChanged().collect { savedTab = it }
@@ -278,7 +282,7 @@ fun LibraryScreen(model: SpotifeurModel, navController: NavHostController, paddi
                             LibraryActionRow(
                                 modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
                                 onMainActionClick = {
-                                    if (currentTab == LibraryTabId.PLAYLISTS) { creatingPlaylist = true; return@LibraryActionRow }
+                                    if (currentTab == LibraryTabId.PLAYLISTS || currentTab == LibraryTabId.ALL) { creatingPlaylist = true; return@LibraryActionRow }
                                     if (currentTab == LibraryTabId.DOWNLOADS) {
                                         ui.playSongsShuffled(downloads.values.filter { it.isComplete }.map { it.track.toSong() }, downloadsTitle)
                                         return@LibraryActionRow
@@ -298,7 +302,7 @@ fun LibraryScreen(model: SpotifeurModel, navController: NavHostController, paddi
                                 iconRotation = 0f,
                                 showSortButton = options.isNotEmpty(),
                                 onSortClick = { showSortSheet = true },
-                                isPlaylistTab = currentTab == LibraryTabId.PLAYLISTS,
+                                isPlaylistTab = currentTab == LibraryTabId.PLAYLISTS || currentTab == LibraryTabId.ALL,
                                 showImportButton = true,
                                 onImportM3uClick = { importing = true },
                                 isShuffleEnabled = stable.isShuffleEnabled,
@@ -321,6 +325,18 @@ fun LibraryScreen(model: SpotifeurModel, navController: NavHostController, paddi
                             } else {
                                 HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                                     when (libraryTabs[page]) {
+                                        LibraryTabId.ALL -> {
+                                            val liked = ui.likedSongs.copy(subtitle = formatSongCount(content.savedTrackCount))
+                                                .takeIf { discovery.spotifyEnabled && pins.none { pin -> pin.id == it.id } }
+                                            val dated = content.addedAtMs + localPlaylists.filter { it.createdAtMs > 0 }.associate { it.id to it.createdAtMs }
+                                            val sort = sortOf(LibraryTabId.ALL)
+                                            val overview = libraryOverview(
+                                                pins = pins + listOfNotNull(liked),
+                                                items = localPlaylists.map { it.asMusic() } + youTubePlaylists + content.playlists + content.albums + content.artists,
+                                                addedAtMs = dated,
+                                            ) { rest -> rest.sortedFor(sort) }
+                                            AllTab(overview, pins.mapTo(HashSet(), Music::id), ui.likedSongs.id, bottomPadding, open, pin)
+                                        }
                                         LibraryTabId.PLAYLISTS -> PlaylistsTab((localPlaylists.map { it.asMusic() } + youTubePlaylists + content.playlists).sortedFor(sortOf(LibraryTabId.PLAYLISTS)), bottomPadding, open, pin)
                                         LibraryTabId.LIKED -> LikedTab(model, ui, navController, content, bottomPadding)
                                         LibraryTabId.ALBUMS -> AlbumsTab(content.albums.sortedFor(sortOf(LibraryTabId.ALBUMS)), albumsAsList, ui, bottomPadding, open, pin)
@@ -358,6 +374,32 @@ fun LibraryScreen(model: SpotifeurModel, navController: NavHostController, paddi
             viewToggleChecked = albumsAsList,
             onViewToggleChange = { albumsAsList = it },
         )
+    }
+}
+
+@Composable
+private fun AllTab(
+    items: List<Music>,
+    pinned: Set<String>,
+    likedSongsId: String,
+    bottom: Dp,
+    open: (Music) -> Unit,
+    onLongPress: (Music) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = bottom),
+        verticalArrangement = Arrangement.spacedBy(fr.spotifeur.presentation.components.listSpacing()),
+    ) {
+        items(items, key = Music::id) { item ->
+            LibraryOverviewItem(
+                item = item,
+                pinned = item.id in pinned,
+                isLikedSongs = item.id == likedSongsId,
+                onClick = { open(item) },
+                onLongPress = { onLongPress(item) },
+            )
+        }
     }
 }
 
