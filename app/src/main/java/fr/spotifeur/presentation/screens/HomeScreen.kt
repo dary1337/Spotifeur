@@ -165,6 +165,7 @@ fun HomeScreen(model: SpotifeurModel, navController: NavHostController, paddingV
                 isRefreshing = library.loading && content != null,
                 onRefresh = model::refreshLibrary,
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                state = fr.spotifeur.presentation.utils.rememberHapticPullToRefreshState(),
             ) {
                 LazyColumn(
                     state = listState,

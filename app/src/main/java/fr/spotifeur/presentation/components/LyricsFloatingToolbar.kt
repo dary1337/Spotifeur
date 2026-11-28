@@ -153,12 +153,16 @@ fun LyricsFloatingToolbar(
         
         Spacer(modifier = Modifier.width(8.dp))
 
+        val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
         IconButton(
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = backgroundColor,
                 contentColor = onBackgroundColor
             ),
-            onClick = onMoreClick
+            onClick = {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                onMoreClick()
+            }
         ) {
             Icon(
                 imageVector = Icons.Filled.MoreVert,

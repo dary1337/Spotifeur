@@ -214,7 +214,7 @@ fun SwitchSettingItem(
                         performAppCompatHapticFeedback(
                             view,
                             appHapticsConfig,
-                            HapticFeedbackConstantsCompat.GESTURE_START
+                            if (newValue) HapticFeedbackConstantsCompat.TOGGLE_ON else HapticFeedbackConstantsCompat.TOGGLE_OFF
                         )
                         onCheckedChange(newValue)
                     }

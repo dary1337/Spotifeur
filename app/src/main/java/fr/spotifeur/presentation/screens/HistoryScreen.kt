@@ -114,7 +114,10 @@ internal fun HistoryScreen(model: SpotifeurModel, navController: NavHostControll
             )
         },
     ) { inner ->
-        PullToRefreshBox(isRefreshing = refreshing, onRefresh = { revision++ }, modifier = Modifier.fillMaxSize().padding(inner)) {
+        PullToRefreshBox(
+            isRefreshing = refreshing, onRefresh = { revision++ }, modifier = Modifier.fillMaxSize().padding(inner),
+            state = fr.spotifeur.presentation.utils.rememberHapticPullToRefreshState(),
+        ) {
             when {
                 entries == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() }
                 list.isEmpty() -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {

@@ -60,8 +60,19 @@ internal fun DetailActionBar(page: DetailPage, actions: List<ActionSpec>, ui: Pl
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         bar.forEach { spec ->
+            val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
             FilledTonalIconButton(
-                onClick = spec.onClick, enabled = spec.enabled,
+                onClick = {
+                    haptics.performHapticFeedback(
+                        when {
+                            spec.action != DetailAction.SAVE && spec.action != DetailAction.PIN -> androidx.compose.ui.hapticfeedback.HapticFeedbackType.VirtualKey
+                            spec.selected -> androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff
+                            else -> androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn
+                        }
+                    )
+                    spec.onClick()
+                },
+                enabled = spec.enabled,
                 colors = when {
                     spec.selected -> IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
@@ -72,7 +83,11 @@ internal fun DetailActionBar(page: DetailPage, actions: List<ActionSpec>, ui: Pl
             ) { Icon(spec.icon, spec.label) }
         }
         if (menu.isNotEmpty()) Box {
-            FilledTonalIconButton(onClick = { expanded = true }) {
+            val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+            FilledTonalIconButton(onClick = {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                expanded = true
+            }) {
                 Icon(Icons.Rounded.MoreVert, stringResource(R.string.detail_more_actions))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, shape = RoundedCornerShape(20.dp)) {

@@ -427,7 +427,7 @@ fun UnifiedPlayerSheetV2(
         showQueueSheet = showQueueSheet,
         allowQueueSheetInteraction = allowQueueSheetInteraction,
         onTopEdgeReached = {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
         }
     )
 

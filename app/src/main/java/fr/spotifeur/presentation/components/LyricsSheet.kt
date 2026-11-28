@@ -640,7 +640,7 @@ fun LyricsSheet(
                         
                         if (committed) {
                             if (dragOffset > 0) onPrev() else onNext()
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                         }
 
                         coroutineScope.launch {

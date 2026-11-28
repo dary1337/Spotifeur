@@ -211,12 +211,19 @@ private fun ToggleSegmentButtonContainer(
         label = ""
     )
 
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(cornerRadius))
             .background(bgColor)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled) {
+                haptics.performHapticFeedback(
+                    if (active) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff
+                    else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn
+                )
+                onClick()
+            },
         contentAlignment = Alignment.Center
     ) {
         Box(

@@ -2129,8 +2129,12 @@ fun QueuePlaylistSongItem(
                     }
 
                     if (isFromPlaylist) {
+                        val haptics = LocalHapticFeedback.current
                         FilledIconButton(
-                            onClick = { onMoreOptionsClick(song) },
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                onMoreOptionsClick(song)
+                            },
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = mvContainerColor,
                                 contentColor = mvContentColor

@@ -25,6 +25,9 @@ import kotlin.math.sign
 
 private enum class MiniDismissDragPhase { IDLE, TENSION, SNAPPING, FREE_DRAG }
 
+private const val TRACK_SWIPE_FRACTION = 0.25f
+private const val DISMISS_FRACTION = 0.4f
+
 /**
  * Keeps mini-player dismiss gesture behavior isolated from the sheet host.
  * Logic is unchanged; this only centralizes gesture transitions and animation dispatch.
@@ -44,10 +47,24 @@ internal class MiniPlayerDismissGestureHandler(
     private var dragPhase: MiniDismissDragPhase = MiniDismissDragPhase.IDLE
     private var accumulatedDragX: Float = 0f
     private var offsetJob: Job? = null
+    private var pastCommitThreshold = false
+
+    private fun commitThresholdPx(): Float = screenWidthPx * if (swipeChangesTrack()) TRACK_SWIPE_FRACTION else DISMISS_FRACTION
+
+    /** One tick each time the drag crosses the distance at which releasing commits, in either direction. */
+    private fun signalCommitThreshold() {
+        val past = abs(accumulatedDragX) > commitThresholdPx()
+        if (past == pastCommitThreshold) return
+        pastCommitThreshold = past
+        hapticFeedback.performHapticFeedback(
+            if (past) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.SegmentTick
+        )
+    }
 
     fun onDragStart() {
         dragPhase = MiniDismissDragPhase.TENSION
         accumulatedDragX = 0f
+        pastCommitThreshold = false
         offsetJob?.cancel()
         offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             offsetAnimatable.stop()
@@ -56,6 +73,7 @@ internal class MiniPlayerDismissGestureHandler(
 
     fun onHorizontalDrag(dragAmount: Float) {
         accumulatedDragX += dragAmount
+        signalCommitThreshold()
 
         when (dragPhase) {
             MiniDismissDragPhase.TENSION -> {
@@ -74,7 +92,6 @@ internal class MiniPlayerDismissGestureHandler(
             }
 
             MiniDismissDragPhase.SNAPPING -> {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                 offsetJob?.cancel()
                 offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     offsetAnimatable.animateTo(
@@ -109,8 +126,7 @@ internal class MiniPlayerDismissGestureHandler(
         dragPhase = MiniDismissDragPhase.IDLE
         offsetJob?.cancel()
         if (swipeChangesTrack()) { endTrackSwipe(); return }
-        val dismissThreshold = screenWidthPx * 0.4f
-        if (abs(accumulatedDragX) > dismissThreshold) {
+        if (abs(accumulatedDragX) > commitThresholdPx()) {
             onDismissStarted()
             val targetDismissOffset = if (accumulatedDragX < 0) -screenWidthPx else screenWidthPx
             offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -139,8 +155,7 @@ internal class MiniPlayerDismissGestureHandler(
 
     /** The card leaves on the swiped side, the track changes, and the card comes back from the other side. */
     private fun endTrackSwipe() {
-        val threshold = screenWidthPx * 0.25f
-        if (abs(accumulatedDragX) <= threshold) {
+        if (abs(accumulatedDragX) <= commitThresholdPx()) {
             offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 offsetAnimatable.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
             }

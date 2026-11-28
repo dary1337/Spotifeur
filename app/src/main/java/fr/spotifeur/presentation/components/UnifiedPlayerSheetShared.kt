@@ -161,7 +161,7 @@ internal fun MiniPlayerContentInternal(
                     indication = miniPlayerIndication,
                     enabled = controlsEnabled
                 ) {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                     onPrevious()
                 },
             contentAlignment = Alignment.Center
@@ -186,7 +186,7 @@ internal fun MiniPlayerContentInternal(
                     indication = miniPlayerIndication,
                     enabled = controlsEnabled
                 ) {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                     onPlayPause()
                 },
             contentAlignment = Alignment.Center

@@ -693,12 +693,16 @@ fun FullPlayerContent(
                                     tint = playerAccentColor
                                 )
                             }
+                            val menuHaptics = LocalHapticFeedback.current
                             if (appSettings.showPlayerMenuButton) Box(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable { onShowSongOptions(song.copy(duration = totalDurationProvider().takeIf { it > 0 } ?: song.duration)) },
+                                    .clickable {
+                                        menuHaptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                        onShowSongOptions(song.copy(duration = totalDurationProvider().takeIf { it > 0 } ?: song.duration))
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -1597,7 +1601,7 @@ private fun EfficientSlider(
             val quantized = (newValue.coerceIn(0f, 1f) * 20f).toInt()
             if (quantized != lastHapticStep[0]) {
                 lastHapticStep[0] = quantized
-                currentHaptics.value.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                currentHaptics.value.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             }
             currentOnValueChange.value(newValue)
         }

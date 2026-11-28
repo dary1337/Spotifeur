@@ -157,7 +157,7 @@ fun SwipeActionBox(
                         position = bounded(position + change.positionChange().x)
                         change.consume()
                         val past = abs(position) >= threshold
-                        if (past != armed) { armed = past; if (past) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+                        if (past != armed) { armed = past; haptics.performHapticFeedback(if (past) HapticFeedbackType.GestureThresholdActivate else HapticFeedbackType.SegmentTick) }
                         scope.launch { offset.snapTo(position) }
                     }
                     val action = when {

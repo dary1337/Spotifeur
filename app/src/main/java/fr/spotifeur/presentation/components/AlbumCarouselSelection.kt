@@ -176,7 +176,7 @@ fun AlbumCarouselSection(
                 userDragSettlePending = false
                 val settled = carouselState.pagerState.currentPage
                 if (settled != currentSongIndex) {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                     queue.getOrNull(settled)?.let { onSongSelected(it, settled) }
                 }
             }

@@ -314,6 +314,7 @@ fun LibraryScreen(model: SpotifeurModel, navController: NavHostController, paddi
                             isRefreshing = (library.loading || youTubeLoading) && content != null,
                             onRefresh = model::refreshLibrary,
                             modifier = Modifier.fillMaxSize(),
+                            state = fr.spotifeur.presentation.utils.rememberHapticPullToRefreshState(),
                         ) {
                             if (currentTab == LibraryTabId.DOWNLOADS && content == null) {
                                 DownloadsTab(ui, navController, downloadsTitle, bottomPadding)

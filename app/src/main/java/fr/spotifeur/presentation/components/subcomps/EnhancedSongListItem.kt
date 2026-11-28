@@ -399,8 +399,12 @@ fun EnhancedSongListItem(
                 }
 
                 if (showTrailingAction) {
+                    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
                     FilledIconButton(
-                        onClick = { onMoreOptionsClick(song) },
+                        onClick = {
+                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                            onMoreOptionsClick(song)
+                        },
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = mvContentColor,
                             contentColor = mvContainerColor

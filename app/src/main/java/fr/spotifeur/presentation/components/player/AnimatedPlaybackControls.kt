@@ -156,6 +156,7 @@ fun AnimatedPlaybackControls(
                     .clickable {
                         lastClicked = PlaybackButtonType.PREVIOUS
                         clickTrigger++
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         // The command goes out at once; the press animation runs alongside.
                         onPrevious()
                     },
@@ -200,7 +201,7 @@ fun AnimatedPlaybackControls(
                     .clickable {
                         lastClicked = PlaybackButtonType.PLAY_PAUSE
                         clickTrigger++
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         onPlayPause()
                     },
                 contentAlignment = Alignment.Center
@@ -227,6 +228,7 @@ fun AnimatedPlaybackControls(
                     .clickable {
                         lastClicked = PlaybackButtonType.NEXT
                         clickTrigger++
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         // The command goes out at once; the press animation runs alongside.
                         onNext()
                     },

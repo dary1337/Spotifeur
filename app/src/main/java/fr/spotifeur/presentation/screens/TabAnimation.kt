@@ -116,7 +116,7 @@ fun TabAnimation(
         selected = isSelected,
         text = content,
         onClick = {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
             onClick()
         },
         selectedContentColor = contentColor,
