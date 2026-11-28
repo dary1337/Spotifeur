@@ -2273,8 +2273,8 @@ private fun expressivePlayPauseButtonColors(colorScheme: ColorScheme): Transport
 
 private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButtonColors {
     return TransportButtonColors(
-        container = colorScheme.secondaryFixedDim,
-        content = colorScheme.onSecondaryFixed
+        container = colorScheme.secondaryContainer,
+        content = colorScheme.onSecondaryContainer
     )
 }
 
