@@ -152,7 +152,7 @@ Perfetto with the `android.network_packets` data source gives per-UID packet tim
 Read-only checks added with the native metadata fallback and the Google credential:
 
 ```sh
-T() { adb shell am instrument -w -r "$@" fr.spotifeur.test/androidx.test.runner.AndroidJUnitRunner; }
+T() { adb shell am instrument -w -r "$@" dary1337.spotifeur.test/androidx.test.runner.AndroidJUnitRunner; }
 T -e spotifyNetwork true -e class fr.spotifeur.data.NativeMetadataProbeTest,fr.spotifeur.data.Login5NetworkTest
 T -e spotifyArtist true -e artistQuery Wailtoad -e class fr.spotifeur.data.SpotifyArtistProbeTest
 T -e youtubeAccount true -e class fr.spotifeur.data.YouTubeAccountProbeTest

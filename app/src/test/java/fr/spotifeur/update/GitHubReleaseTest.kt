@@ -32,11 +32,12 @@ class GitHubReleaseTest {
 
     @Test fun neverDownloadsFromAnotherRepositoryOrUntrustedUrl() {
         listOf(
-            "http://github.com/jean-voila/Spotifeur/releases/download/v1.3.0/app.apk",
-            "https://github.com.evil.test/jean-voila/Spotifeur/releases/download/v1.3.0/app.apk",
+            "http://github.com/dary1337/Spotifeur/releases/download/v1.3.0/app.apk",
+            "https://github.com.evil.test/dary1337/Spotifeur/releases/download/v1.3.0/app.apk",
             "https://github.com/attacker/Spotifeur/releases/download/v1.3.0/app.apk",
-            "https://github.com/jean-voila/Spotifeur-other/releases/download/v1.3.0/app.apk",
-            "https://github.com:444/jean-voila/Spotifeur/releases/download/v1.3.0/app.apk",
+            "https://github.com/dary1337/Spotifeur-other/releases/download/v1.3.0/app.apk",
+            "https://github.com:444/dary1337/Spotifeur/releases/download/v1.3.0/app.apk",
+            "https://github.com/jean-voila/Spotifeur/releases/download/v1.3.0/app.apk",
         ).forEach { url ->
             assertNull(url, GitHubRelease.parse(release(asset("app.apk").put("browser_download_url", url)).toString())!!.apk)
         }
@@ -57,9 +58,9 @@ class GitHubReleaseTest {
 
     private fun release(vararg assets: JSONObject) = JSONObject().put("tag_name", "v1.3.0")
         .put("body", "## Added\n- Updates").put("draft", false).put("prerelease", false)
-        .put("html_url", "https://github.com/jean-voila/Spotifeur/releases/tag/v1.3.0")
+        .put("html_url", "https://github.com/dary1337/Spotifeur/releases/tag/v1.3.0")
         .put("assets", JSONArray(assets.toList()))
 
     private fun asset(name: String) = JSONObject().put("name", name).put("size", 12345)
-        .put("browser_download_url", "https://github.com/jean-voila/Spotifeur/releases/download/v1.3.0/$name")
+        .put("browser_download_url", "https://github.com/dary1337/Spotifeur/releases/download/v1.3.0/$name")
 }

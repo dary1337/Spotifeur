@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         // A separate installation keeps the regular account and downloads intact during device tests.
-        applicationId = providers.gradleProperty("spotifeurTestApplicationId").getOrElse("fr.spotifeur")
+        applicationId = providers.gradleProperty("spotifeurTestApplicationId").getOrElse("dary1337.spotifeur")
         minSdk = 26
         targetSdk = 36
         versionCode = 26

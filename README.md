@@ -1,5 +1,17 @@
 # Spotifeur
 
+> This repository is a personal development fork of the [original Spotifeur project](https://github.com/jean-voila/Spotifeur).
+> It keeps the original playback features and adds:
+>
+> - an **All** library view: pins first, then playlists, albums and artists, most recently added first
+> - predictive back that shrinks the page into a card leaving the way it came, and fade-through between tabs
+> - a queue sheet that peeks below the full player and follows the finger
+> - haptics matched to each action: transport keys, toggles, swipe thresholds, sliders
+> - a slimmer navigation bar, listening history grouped by day, double-tap on Search to type
+>
+> It installs as `dary1337.spotifeur` next to the original and takes its updates from this fork's releases.
+> Everything below is the original project's description.
+
 <p align="center"><img src="docs/assets/img/banner.png" alt="Spotifeur — open-source music player for Android for Spotify, YouTube Music and local files, with a preview of the player" width="1200"></p>
 
 [Download APK](https://github.com/jean-voila/Spotifeur/releases/latest) · [Website](https://jean-voila.github.io/Spotifeur/) · [FAQ](docs/FAQ.md) · [Build from source](#build-and-contribute) · [Protocol notes](protocol/)

@@ -10,7 +10,7 @@ internal data class GitHubRelease(
     val apk: ReleaseApk?,
 ) {
     companion object {
-        const val REPOSITORY = "jean-voila/Spotifeur"
+        const val REPOSITORY = "dary1337/Spotifeur"
         const val LATEST_PAGE = "https://github.com/$REPOSITORY/releases/latest"
         const val API = "https://api.github.com/repos/$REPOSITORY/releases"
 

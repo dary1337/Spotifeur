@@ -2,7 +2,7 @@
 
 ## Behavior
 
-Spotifeur checks the latest public stable release of `jean-voila/Spotifeur` each time
+Spotifeur checks the latest public stable release of `dary1337/Spotifeur` each time
 the main activity starts, including a return from the background. Checks run without
 blocking startup. Concurrent checks are merged, and an existing update prompt or
 download is kept when the activity is recreated. Offline mode suppresses automatic
@@ -81,7 +81,7 @@ or installing an APK:
 ```sh
 adb shell am instrument -w -r -e spotifeurUpdateUi true \
   -e class fr.spotifeur.update.UpdatePromptTest \
-  fr.spotifeur.test/androidx.test.runner.AndroidJUnitRunner
+  dary1337.spotifeur.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 The full install path needs an older installed build and a newer public GitHub
