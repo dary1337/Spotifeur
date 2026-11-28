@@ -79,7 +79,9 @@ internal fun UnifiedPlayerQueueLayer(
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
     queuePredictiveBackProgress: Animatable<Float, AnimationVector1D>,
-    queuePredictiveBackSwipeEdge: State<Int?>
+    queuePredictiveBackSwipeEdge: State<Int?>,
+    peekAlphaProvider: () -> Float,
+    onOpenQueue: () -> Unit,
 ) {
     if (!shouldRenderLayer) return
 
@@ -117,7 +119,7 @@ internal fun UnifiedPlayerQueueLayer(
                             IntOffset(0, if (offsetVal < 0) 0 else offsetVal)
                         }
                         .graphicsLayer {
-                            alpha = if (showQueueSheet || isQueueCollapsing) 1f else 0f
+                            alpha = if (showQueueSheet || isQueueCollapsing) 1f else peekAlphaProvider()
                         }
                         .onGloballyPositioned { coordinates ->
                             val measuredHeight = coordinates.size.height.toFloat()
@@ -153,7 +155,9 @@ internal fun UnifiedPlayerQueueLayer(
                     onQueueRelease = onQueueRelease,
                     predictiveBackProgress = queuePredictiveBackProgress,
                     predictiveBackSwipeEdge = queuePredictiveBackSwipeEdge,
-                    queueSheetOffset = queueSheetOffset
+                    queueSheetOffset = queueSheetOffset,
+                    closedOffsetPx = queueHiddenOffsetPx,
+                    onOpen = onOpenQueue,
                 )
             }
         }
@@ -238,7 +242,8 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     onNavigateToArtist: (Song) -> Unit,
     onStartRadio: (Song) -> Unit,
     queuePredictiveBackProgress: Animatable<Float, AnimationVector1D>,
-    queuePredictiveBackSwipeEdge: State<Int?>
+    queuePredictiveBackSwipeEdge: State<Int?>,
+    peekAlphaProvider: () -> Float,
 ) {
     if (!shouldRenderHost) return
 
@@ -354,7 +359,9 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 onQueueDrag = onQueueDrag,
                 onQueueRelease = onQueueRelease,
                 queuePredictiveBackProgress = queuePredictiveBackProgress,
-                queuePredictiveBackSwipeEdge = queuePredictiveBackSwipeEdge
+                queuePredictiveBackSwipeEdge = queuePredictiveBackSwipeEdge,
+                peekAlphaProvider = peekAlphaProvider,
+                onOpenQueue = remember(onAnimateQueueSheet) { { onAnimateQueueSheet(true) } },
             )
 
             UnifiedPlayerSongInfoLayer(

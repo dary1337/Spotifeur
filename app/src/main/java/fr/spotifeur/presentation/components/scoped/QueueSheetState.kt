@@ -37,7 +37,9 @@ internal fun rememberQueueSheetState(
     density: Density,
     currentBottomPadding: Dp,
     showPlayerContentArea: Boolean,
-    isPlayerFullyExpanded: Boolean
+    isPlayerFullyExpanded: Boolean,
+    /** How much of the closed sheet stays visible at the bottom of the full player. */
+    peekPx: Float,
 ): QueueSheetState {
     val motionScheme = MotionScheme.expressive()
     val queueAnimationSpec = remember { motionScheme.defaultSpatialSpec<Float>() }
@@ -50,10 +52,10 @@ internal fun rememberQueueSheetState(
     }
     val queueSheetOffset = remember(screenHeightPx) { Animatable(screenHeightPx) }
     var queueSheetHeightPx by remember { mutableFloatStateOf(0f) }
-    val queueHiddenOffsetPx by remember(currentBottomPadding, queueSheetHeightPx, density) {
+    val queueHiddenOffsetPx by remember(currentBottomPadding, queueSheetHeightPx, density, peekPx) {
         derivedStateOf {
             val basePadding = with(density) { currentBottomPadding.toPx() }
-            if (queueSheetHeightPx == 0f) 0f else queueSheetHeightPx + basePadding
+            if (queueSheetHeightPx == 0f) 0f else queueSheetHeightPx + basePadding - peekPx
         }
     }
     val minQueueDragThresholdPx = remember(density) { with(density) { 14.dp.toPx() } }

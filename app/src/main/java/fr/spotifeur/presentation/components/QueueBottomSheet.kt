@@ -17,7 +17,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -207,6 +210,49 @@ private fun PlayerUiState.toQueueUndoBarProjection(): QueueUndoBarProjection =
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
     ExperimentalMaterial3ExpressiveApi::class
 )
+/**
+ * A vertical drag on a part of the sheet that moves with the finger. Deltas are read in window
+ * space: in the node's own space the sheet's motion cancels the finger's and the drag jitters.
+ */
+@Composable
+private fun Modifier.sheetEdgeVerticalDrag(
+    onStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onRelease: (total: Float, velocity: Float) -> Unit,
+): Modifier {
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return onGloballyPositioned { coordinates[0] = it }.pointerInput(onStart, onDrag, onRelease) {
+        fun windowY(change: PointerInputChange): Float =
+            coordinates[0]?.takeIf { it.isAttached }?.localToWindow(change.position)?.y ?: change.position.y
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val tracker = VelocityTracker()
+            var lastY = windowY(down)
+            var total = 0f
+            var dragging = false
+            tracker.addPosition(down.uptimeMillis, Offset(0f, lastY))
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                val y = windowY(change)
+                val delta = y - lastY
+                lastY = y
+                total += delta
+                tracker.addPosition(change.uptimeMillis, Offset(0f, y))
+                if (!dragging && abs(total) > viewConfiguration.touchSlop) {
+                    dragging = true
+                    onStart()
+                    onDrag(total)
+                } else if (dragging) {
+                    onDrag(delta)
+                }
+                if (dragging) change.consume()
+            }
+            if (dragging) onRelease(total, tracker.calculateVelocity().y)
+        }
+    }
+}
+
 @Composable
 fun QueueBottomSheet(
     viewModel: PlayerViewModel,
@@ -239,6 +285,9 @@ fun QueueBottomSheet(
     predictiveBackProgress: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
     predictiveBackSwipeEdge: androidx.compose.runtime.State<Int?>,
     queueSheetOffset: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    /** The offset at which the closed sheet rests, peeking at the bottom of the full player. */
+    closedOffsetPx: Float,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     tonalElevation: Dp = 10.dp,
     shape: RoundedCornerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -675,31 +724,7 @@ fun QueueBottomSheet(
         if (updatedIsReordering || updatedReorderHandleInUse) {
             Modifier
         } else {
-            Modifier.pointerInput(updatedOnQueueDragStart, updatedOnQueueDrag, updatedOnQueueRelease) {
-                var dragTotal = 0f
-                val dragVelocityTracker = VelocityTracker()
-                detectVerticalDragGestures(
-                    onDragStart = {
-                        dragTotal = 0f
-                        dragVelocityTracker.resetTracking()
-                        updatedOnQueueDragStart()
-                    },
-                    onVerticalDrag = { change, dragAmount ->
-                        change.consume()
-                        dragTotal += dragAmount
-                        dragVelocityTracker.addPosition(change.uptimeMillis, change.position)
-                        updatedOnQueueDrag(dragAmount)
-                    },
-                    onDragEnd = {
-                        val velocity = dragVelocityTracker.calculateVelocity().y
-                        updatedOnQueueRelease(dragTotal, velocity)
-                    },
-                    onDragCancel = {
-                        val velocity = dragVelocityTracker.calculateVelocity().y
-                        updatedOnQueueRelease(dragTotal, velocity)
-                    }
-                )
-            }
+            Modifier.sheetEdgeVerticalDrag(updatedOnQueueDragStart, updatedOnQueueDrag, updatedOnQueueRelease)
         }
 
     Surface(
@@ -752,11 +777,31 @@ fun QueueBottomSheet(
                     .asPaddingValues()
                     .calculateTopPadding() + 10.dp
 
+                // The part that peeks below the full player: tapping or dragging it opens the queue.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(maxOf(headerTopPadding, QueuePeekHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()))
+                        .clickable(interactionSource = null, indication = null, onClick = onOpen)
+                        .then(directSheetDragModifier)
+                ) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = (QueuePeekHeight - 4.dp) / 2)
+                            .size(width = 32.dp, height = 4.dp)
+                            .graphicsLayer {
+                                alpha = if (closedOffsetPx > 0f) (queueSheetOffset.value / closedOffsetPx).coerceIn(0f, 1f) else 0f
+                            }
+                            .background(colors.onSurfaceVariant.copy(alpha = 0.4f), CircleShape)
+                    )
+                }
+
                 QueueHeaderSection(
                     isPlaying = isPlaying,
                     queueSourceName = currentQueueSourceName,
                     queueCount = displaySongCount,
-                    topPadding = headerTopPadding,
+                    topPadding = 0.dp,
                     onPrevious = { viewModel.previousSong() },
                     onPlayPause = { viewModel.playPause() },
                     onNext = { viewModel.nextSong() },

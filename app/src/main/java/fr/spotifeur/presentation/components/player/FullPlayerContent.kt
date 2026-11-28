@@ -1173,10 +1173,7 @@ private fun FullPlayerPortraitContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
-            .padding(
-                horizontal = 24.dp,
-                vertical = 0.dp
-            ),
+            .padding(start = 24.dp, end = 24.dp, bottom = fr.spotifeur.presentation.components.QueuePeekHeight),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceAround
     ) {
@@ -1208,10 +1205,7 @@ private fun FullPlayerLandscapeContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(paddingValues)
-            .padding(
-                horizontal = 24.dp,
-                vertical = 0.dp
-            ),
+            .padding(start = 24.dp, end = 24.dp, bottom = fr.spotifeur.presentation.components.QueuePeekHeight),
         verticalAlignment = Alignment.CenterVertically
     ) {
         albumCoverSection(

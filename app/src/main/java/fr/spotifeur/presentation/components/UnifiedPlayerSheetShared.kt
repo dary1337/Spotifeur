@@ -53,6 +53,8 @@ internal val LocalMaterialTheme = compositionLocalOf<ColorScheme> { error("No Co
 val MiniPlayerHeight = 64.dp
 const val ANIMATION_DURATION_MS = 255
 val MiniPlayerBottomSpacer = 3.dp
+/** The closed queue sheet's visible edge at the bottom of the full player, above the gesture bar. */
+val QueuePeekHeight = 32.dp
 
 @Composable
 fun getNavigationBarHeight(): Dp {

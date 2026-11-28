@@ -15,6 +15,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -345,14 +348,27 @@ fun UnifiedPlayerSheetV2(
     val currentHorizontalPaddingStartPxProvider = sheetVisualState.currentHorizontalPaddingStartPxProvider
     val currentHorizontalPaddingEndPxProvider = sheetVisualState.currentHorizontalPaddingEndPxProvider
 
+    val queuePeekPx = with(density) {
+        (QueuePeekHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()).toPx()
+    }
     val queueSheetState = rememberQueueSheetState(
         scope = scope,
         screenHeightPx = screenHeightPx,
         density = density,
         currentBottomPadding = currentBottomPadding,
         showPlayerContentArea = showPlayerContentArea,
-        isPlayerFullyExpanded = isPlayerFullyExpanded
+        isPlayerFullyExpanded = isPlayerFullyExpanded,
+        peekPx = queuePeekPx,
     )
+    val isPlayerOpening by remember { derivedStateOf { playerContentExpansionFraction.value > 0.01f } }
+    val latestPredictiveBackCollapseProgress = rememberUpdatedState(predictiveBackCollapseProgress)
+    // The peek belongs to the settled full player: it leaves as soon as the player starts to close.
+    val queuePeekAlphaProvider = remember(playerContentExpansionFraction) {
+        {
+            if (latestPredictiveBackCollapseProgress.value > 0f) 0f
+            else ((playerContentExpansionFraction.value - 0.85f) / 0.15f).coerceIn(0f, 1f)
+        }
+    }
     val showQueueSheet = queueSheetState.showQueueSheet
     val allowQueueSheetInteraction = queueSheetState.allowQueueSheetInteraction
     val queueSheetOffset = queueSheetState.queueSheetOffset
@@ -774,7 +790,7 @@ fun UnifiedPlayerSheetV2(
 
             UnifiedPlayerQueueAndSongInfoHost(
                 shouldRenderHost = shouldRenderQueueHost,
-                keepQueueSheetWarm = currentSheetContentState == PlayerSheetState.EXPANDED &&
+                keepQueueSheetWarm = (currentSheetContentState == PlayerSheetState.EXPANDED || isPlayerOpening) &&
                     !internalIsKeyboardVisible,
                 isQueueTelemetryActive = isQueueTelemetryActive,
                 albumColorScheme = albumColorScheme,
@@ -799,7 +815,8 @@ fun UnifiedPlayerSheetV2(
                 onNavigateToArtist = sheetActionHandlers.onNavigateToArtist,
                 onStartRadio = sheetActionHandlers.onStartRadio,
                 queuePredictiveBackProgress = queuePredictiveBackProgress,
-                queuePredictiveBackSwipeEdge = queuePredictiveBackSwipeEdgeState
+                queuePredictiveBackSwipeEdge = queuePredictiveBackSwipeEdgeState,
+                peekAlphaProvider = queuePeekAlphaProvider,
             )
         }
     }
