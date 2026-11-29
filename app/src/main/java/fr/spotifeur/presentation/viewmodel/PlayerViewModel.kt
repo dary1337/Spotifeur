@@ -112,7 +112,6 @@ class PlayerViewModel(val model: SpotifeurModel, private val scope: CoroutineSco
         model.player.setVolume(volume)
     }
 
-    private val mutableQueueName = MutableStateFlow("")
     private val mutableUi = MutableStateFlow(PlayerUiState())
 
     private val playbackSongs = model.player.state.map { it.queue }.distinctUntilChanged()
@@ -156,7 +155,7 @@ class PlayerViewModel(val model: SpotifeurModel, private val scope: CoroutineSco
         .stateIn(scope, SharingStarted.Eagerly, false)
 
     val playerUiState: StateFlow<PlayerUiState> =
-        combine(mutableUi, mutableQueueName, queueFlow) { ui, name, queue ->
+        combine(mutableUi, model.player.contextName, queueFlow) { ui, name, queue ->
             ui.copy(currentQueueSourceName = name, currentPlaybackQueue = queue)
         }.stateIn(scope, SharingStarted.Eagerly, PlayerUiState())
 
@@ -364,7 +363,7 @@ class PlayerViewModel(val model: SpotifeurModel, private val scope: CoroutineSco
 
     fun playSongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "") {
         val index = songsToPlay.indexOfFirst { it.id == startSong.id }.coerceAtLeast(0)
-        mutableQueueName.value = queueName
+        model.player.setContextName(queueName)
         model.play(songsToPlay.map(Song::toMusic), index)
     }
 
@@ -383,7 +382,7 @@ class PlayerViewModel(val model: SpotifeurModel, private val scope: CoroutineSco
             model.player.seekToItem(displayIndex)
             return
         }
-        mutableQueueName.value = queueName
+        model.player.setContextName(queueName)
         model.play(contextSongs.map(Song::toMusic), displayIndex.coerceAtLeast(0))
     }
 

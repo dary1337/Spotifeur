@@ -23,8 +23,12 @@ import fr.spotifeur.data.skibidisong.Skibidisong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.drop
 
 data class Playback(
     val queue: List<Music> = emptyList(), val index: Int = 0, val playing: Boolean = false,
@@ -56,7 +60,7 @@ private object ShuffleMemory {
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
+class SpotifyPlayer(context: Context, private val scope: CoroutineScope) : AutoCloseable {
     private val appContext = context.applicationContext
     private val mutableState = MutableStateFlow(Playback())
     val state = mutableState.asStateFlow()
@@ -84,15 +88,27 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
      */
     private var before: List<Music> = emptyList()
     private var after: List<Music> = emptyList()
+    private val memory = PlaybackMemory(appContext)
+    /** Writes are conflated: only the latest snapshot reaches the disk, off the main thread. */
+    private val saves = MutableStateFlow<SavedPlayback?>(null)
+    private var lastSaveKey: String? = null
+    private var lastPositionSaveAt = 0L
+    private val mutableContextName = MutableStateFlow("")
+    /** The name of what is playing, a playlist or an album, shown above the queue. */
+    val contextName: StateFlow<String> = mutableContextName.asStateFlow()
+    fun setContextName(name: String) { mutableContextName.value = name }
     init {
         ShuffleMemory.load(appContext)
+        mutableActive.value = this
         future.addListener({
             try {
                 controller = future.get().also { it.addListener(listener) }
                 pending?.let { (queue, index) -> pending = null; load(queue, index) } ?: controller?.let(::update)
+                controller?.takeIf { it.mediaItemCount == 0 }?.let { restoreLastPlayback() }
             } catch (_: Exception) { mutableState.value = mutableState.value.copy(buffering = false, error = "The player could not start.") }
         }, ContextCompat.getMainExecutor(context))
         scope.launch { while (true) { delay(300); controller?.let(::update) } }
+        scope.launch(Dispatchers.IO) { saves.drop(1).collect(memory::save) }
         // Skibidisong mode switches Spotify tracks between their own audio and their YouTube Music recording.
         scope.launch { Skibidisong.active.collect { refreshSources() } }
         scope.launch { Skibidisong.corrections.collect(::reloadCorrected) }
@@ -294,6 +310,7 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
     fun repeat() { controller?.let { it.repeatMode = (it.repeatMode + 1) % 3 } }
     fun stop() {
         pending = null; ShuffleMemory.original = null
+        lastSaveKey = null; saves.value = null
         queueChanged = true
         before = emptyList(); after = emptyList()
         controller?.stop(); controller?.clearMediaItems(); mutableState.value = Playback(shuffle = ShuffleMemory.enabled)
@@ -333,6 +350,29 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
         queueChanged = true
         update(player)
     } }
+    /** A new process starts paused where the last one stopped, as long as that was less than an hour ago. */
+    private fun restoreLastPlayback() = scope.launch {
+        val saved = withContext(Dispatchers.IO) { memory.load() } ?: return@launch
+        val player = controller?.takeIf { it.mediaItemCount == 0 && pending == null } ?: return@launch
+        val (shown, earlier, later) = window(saved.tracks, saved.index)
+        before = earlier; after = later
+        queueChanged = true
+        mutableContextName.value = saved.contextName
+        player.setMediaItems(shown.map(::mediaItem), saved.index - windowStart(saved.index), saved.positionMs)
+        player.playWhenReady = false
+        player.prepare()
+    }
+    /** The context is written when it or the track changes, the position when paused and every few seconds. */
+    private fun rememberPlayback(player: Player) {
+        if (player.mediaItemCount == 0) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val key = "${player.currentMediaItem?.mediaId}:$queueRevision:${before.size}:${after.size}:${player.playWhenReady}:${mutableContextName.value}"
+        if (key == lastSaveKey && (!player.isPlaying || now - lastPositionSaveAt < POSITION_SAVE_INTERVAL_MS)) return
+        lastSaveKey = key
+        lastPositionSaveAt = now
+        val (tracks, index) = context()
+        saves.value = SavedPlayback(tracks, index, player.currentPosition.coerceAtLeast(0), mutableContextName.value)
+    }
     private fun update(player: Player) {
         refill(player)
         if (queueChanged || queue.size != player.mediaItemCount) {
@@ -377,16 +417,24 @@ class SpotifyPlayer(context: Context, scope: CoroutineScope) : AutoCloseable {
             player.currentPosition.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(), duration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             ShuffleMemory.enabled, player.repeatMode, error, player.hasNextMediaItem() || after.isNotEmpty(), player.playWhenReady, currentAudioFormat(player),
             userQueue(player).size, spotifyPlaybackRefused)
+        rememberPlayback(player)
     }
-    private companion object {
-        const val WINDOW_BEHIND = 20
-        const val WINDOW_AHEAD = 100
-        const val REFILL_AT = 10
-        const val CHUNK = 50
+    internal companion object {
+        /** The player of the live UI: the only one that holds the whole context to reshuffle. */
+        private val mutableActive = MutableStateFlow<SpotifyPlayer?>(null)
+        val active: StateFlow<SpotifyPlayer?> = mutableActive.asStateFlow()
+        private const val WINDOW_BEHIND = 20
+        private const val WINDOW_AHEAD = 100
+        private const val REFILL_AT = 10
+        private const val CHUNK = 50
         /** A corrected recording replaces the playing one only this early in the track. */
-        const val CORRECTION_WINDOW_MS = 30_000L
+        private const val CORRECTION_WINDOW_MS = 30_000L
+        private const val POSITION_SAVE_INTERVAL_MS = 5_000L
     }
-    override fun close() { controller?.removeListener(listener); MediaController.releaseFuture(future); controller = null }
+    override fun close() {
+        mutableActive.compareAndSet(this, null)
+        controller?.removeListener(listener); MediaController.releaseFuture(future); controller = null
+    }
 }
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun currentAudioFormat(player: Player): String {
