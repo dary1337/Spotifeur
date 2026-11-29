@@ -8,18 +8,14 @@
 > - a queue sheet that peeks below the full player and follows the finger
 > - haptics matched to each action: transport keys, toggles, swipe thresholds, sliders
 > - a slimmer navigation bar, listening history grouped by day, double-tap on Search to type
->
-> It installs as `dary1337.spotifeur` next to the original and takes its updates from
-> [this fork's releases](https://github.com/dary1337/Spotifeur/releases/latest).
-> Everything below is the original project's description.
 
 <p align="center"><img src="docs/assets/img/banner.png" alt="Spotifeur — open-source music player for Android for Spotify, YouTube Music and local files, with a preview of the player" width="1200"></p>
 
-[Download APK](https://github.com/jean-voila/Spotifeur/releases/latest) · [Website](https://jean-voila.github.io/Spotifeur/) · [FAQ](docs/FAQ.md) · [Build from source](#build-and-contribute) · [Protocol notes](protocol/)
+[Download APK](https://github.com/dary1337/Spotifeur/releases/latest) · [FAQ](docs/FAQ.md) · [Build from source](#build-and-contribute) · [Protocol notes](protocol/)
 
-[![CI](https://github.com/jean-voila/Spotifeur/actions/workflows/build.yml/badge.svg)](https://github.com/jean-voila/Spotifeur/actions/workflows/build.yml)
-[![Latest release](https://img.shields.io/github/v/release/jean-voila/Spotifeur?color=0f9d63)](https://github.com/jean-voila/Spotifeur/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/jean-voila/Spotifeur/total?color=0f9d63)](https://github.com/jean-voila/Spotifeur/releases/latest)
+[![CI](https://github.com/dary1337/Spotifeur/actions/workflows/build.yml/badge.svg)](https://github.com/dary1337/Spotifeur/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/dary1337/Spotifeur?color=0f9d63)](https://github.com/dary1337/Spotifeur/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/dary1337/Spotifeur/total?color=0f9d63)](https://github.com/dary1337/Spotifeur/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-0f9d63)](LICENSE)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-0f9d63)](#install-in-three-steps)
 
@@ -106,7 +102,7 @@ Spotifeur uses the same services as the official Android app, so what you save, 
 ## Install in three steps
 
 1. **Download.** Get `Spotifeur-vX.Y.Z.apk` from the
-   [latest release](https://github.com/jean-voila/Spotifeur/releases/latest) and
+   [latest release](https://github.com/dary1337/Spotifeur/releases/latest) and
    check its SHA-256 against the release notes.
 2. **Install.** Open the APK on an ARM64 phone with Android 8.0 or later.
 3. **Set up.** Sign in with your Spotify email address and the code Spotify sends
@@ -161,7 +157,7 @@ official Spotify APK you supply.
 Requirements: JDK 21, Android SDK with platform 37, an ARM64 Android device (Android 8.0 or later), and the official Spotify Android **APKM, version 9.2.4.2135** (build 148912737). The build checks the SHA-256 of the files it extracts and stops if they differ.
 
 ```sh
-git clone https://github.com/jean-voila/Spotifeur.git
+git clone https://github.com/dary1337/Spotifeur.git
 cd Spotifeur
 ./gradlew :app:assembleDebug -PspotifyArtifact=/path/to/com.spotify.music_9.2.4.2135.apkm
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -176,10 +172,6 @@ Without the APKM, `-PnativeRuntime=false` builds the app and runs the tests, but
 ```
 
 A build you make yourself is signed with your own key: uninstall a release build first (this erases the session and downloads).
-
-## Support
-
-[GitHub Sponsors](https://github.com/sponsors/jean-voila) · [Buy me a coffee](https://buymeacoffee.com/jean_voila)
 
 ## Credits and license
 
