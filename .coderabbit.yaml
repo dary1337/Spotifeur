@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+tone_instructions: >-
+  Staff engineer reviewing an Android app. Terse and direct: the defect, its impact, the fix. No praise,
+  no emoji, no restating the diff, no speculative nitpicks. Silence beats noise.
+early_access: false
+
+reviews:
+  profile: assertive
+  request_changes_workflow: true
+  high_level_summary: true
+  high_level_summary_instructions: Two to four bullets on what changed and why. No marketing words.
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+
+  path_filters:
+    - "!**/build/**"
+    - "!design/**"
+    - "!docs/assets/**"
+    - "!docs/index.html"
+    - "!**/*.png"
+    - "!**/*.webp"
+
+  path_instructions:
+    - path: "**/*.kt"
+      instructions: |
+        Review as a tech lead who will maintain this code for years. Flag, with the concrete fix:
+        - Correctness first: races, leaked coroutines or listeners, work on the main thread that belongs on IO,
+          swallowed exceptions, state that can desynchronize from its source of truth.
+        - Compose: StateFlow.value or other non-snapshot reads in composition, missing or wrong remember and
+          LaunchedEffect keys, recomposition of large scopes on every frame, layout work that belongs in the
+          draw phase, modifiers rebuilt each recomposition while captured by long-lived pointerInput blocks.
+        - Design: logic duplicated instead of shared, getters recomputing what could be captured once, a try/catch
+          inside a loop missing where one failure must not abort the rest, God functions that should be split.
+        - Comments: default to none. A comment explains WHY, never WHAT, at most two lines. KDoc that restates a
+          name is noise and must go. Commented-out code must go.
+        - User-visible text belongs in string resources, in both values and values-fr.
+        Do not comment on formatting a formatter would fix, nor on naming that is merely a matter of taste.
+
+    - path: "app/src/main/java/fr/spotifeur/playback/**"
+      instructions: |
+        This is the playback core. Hold it to the rules of AGENTS.md:
+        - Spotify engine binaries are never committed; they come from prepareSpotifyRuntime with verified hashes.
+        - HLS mode 4 with NativeMediaProcessor. GetMediaHandleId(AUDIO) takes the full 20-byte file ID
+          (40 hex chars); the 16-byte KID only finds the context. MediaCrypto must not come back on this path.
+        - Shuffle reorders the queue inside SpotifyPlayer; Media3's own shuffle mode stays off.
+        - ytm:// addresses go through YouTubeDataSource only; the Spotify path never falls back to it while
+          signed in, except Skibidisong mode.
+        - A moving position or PLAYING state does not prove sound: new tests must check decoded signal.
+
+    - path: "app/src/test/**"
+      instructions: |
+        Tests must assert behaviour, not restate the implementation. Flag tests that cannot fail, mocks that
+        test the mock, and missing edge cases for the logic the same change added.
+
+    - path: "**/*.gradle.kts"
+      instructions: |
+        Flag secrets or signing material in the build, dependency versions that are not pinned, and build
+        logic that only works on one operating system without a fallback.
+
+    - path: ".github/workflows/**"
+      instructions: |
+        Flag secrets that can reach logs or untrusted code, permissions wider than the job needs, steps that
+        run on pull requests from forks with write tokens, and release steps that can publish a broken build.
+
+    - path: "app/src/main/res/values*/**"
+      instructions: Every string must exist in both values and values-fr, with the same placeholders.
+
+    - path: "**/*.md"
+      instructions: |
+        Docs carry the idea, not a retelling of the code: a prose block of at most three lines, tables and
+        lists preferred. Flag anything a reader would learn faster by opening the source.
+
+  pre_merge_checks:
+    docstrings:
+      mode: "off"
+    title:
+      mode: warning
+      requirements: >-
+        Lowercase conventional prefix (feat, fix, refactor, perf, test, build, ci, docs, chore) and a short
+        summary of the effect of the change, not of its source.
+    description:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+
+  finishing_touches:
+    docstrings:
+      enabled: false
+
+  tools:
+    detekt:
+      enabled: true
+    actionlint:
+      enabled: true
+    zizmor:
+      enabled: true
+    gitleaks:
+      enabled: true
+    yamllint:
+      enabled: true
+    shellcheck:
+      enabled: true
+    github-checks:
+      enabled: true
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+
+chat:
+  auto_reply: true
