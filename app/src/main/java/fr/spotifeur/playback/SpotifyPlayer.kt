@@ -44,8 +44,13 @@ data class Playback(
 ) { val track: Music? get() = queue.getOrNull(index) }
 
 /** Outlives the activity, like the playback service whose queue it describes. */
-private object ShuffleMemory {
-    var enabled = false
+internal object ShuffleMemory {
+    private val mutableEnabled = MutableStateFlow(false)
+    /** Read by the playback service to draw the shuffle button of the system media controls. */
+    val state: StateFlow<Boolean> = mutableEnabled.asStateFlow()
+    var enabled: Boolean
+        get() = mutableEnabled.value
+        set(value) { mutableEnabled.value = value }
     private var loaded = false
     /** Restores the last choice once, when the setting asks for it. */
     fun load(context: Context) {

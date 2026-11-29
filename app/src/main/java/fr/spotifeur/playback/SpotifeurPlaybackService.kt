@@ -20,6 +20,15 @@ import androidx.media3.exoplayer.drm.FrameworkMediaDrm
 import androidx.media3.exoplayer.drm.HttpMediaDrmCallback
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.CommandButton
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
+import android.os.Bundle
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.flow.combine
+import fr.spotifeur.R
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -109,13 +118,46 @@ class SpotifeurPlaybackService : MediaSessionService() {
         }
         val intent = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        mediaSession = MediaSession.Builder(this, player).setSessionActivity(intent)
+        val session = MediaSession.Builder(this, player).setSessionActivity(intent)
             .setCallback(object : MediaSession.Callback {
-                override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
-                    if (controller.packageName == packageName || controller.isTrusted) super.onConnect(session, controller)
-                    else MediaSession.ConnectionResult.reject()
+                override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+                    if (controller.packageName != packageName && !controller.isTrusted) return MediaSession.ConnectionResult.reject()
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(
+                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SHUFFLE_COMMAND).build()
+                        )
+                        .build()
+                }
+
+                override fun onCustomCommand(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    customCommand: SessionCommand,
+                    args: Bundle,
+                ): ListenableFuture<SessionResult> {
+                    if (customCommand.customAction != SHUFFLE_ACTION) return super.onCustomCommand(session, controller, customCommand, args)
+                    val shuffled = SpotifyPlayer.active.value?.let { it.shuffle(); true } ?: false
+                    return Futures.immediateFuture(SessionResult(if (shuffled) SessionResult.RESULT_SUCCESS else SessionError.ERROR_INVALID_STATE))
+                }
             }).build()
+        mediaSession = session
+        // Shuffle reorders the queue in the UI's player, so the button exists only while that player does.
+        effectsScope.launch {
+            combine(SpotifyPlayer.active, ShuffleMemory.state) { active, enabled -> (active != null) to enabled }
+                .distinctUntilChanged()
+                .collect { (available, enabled) ->
+                    session.setMediaButtonPreferences(if (available) listOf(shuffleButton(enabled)) else emptyList())
+                }
+        }
     }
+
+    private fun shuffleButton(enabled: Boolean): CommandButton =
+        CommandButton.Builder(if (enabled) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
+            .setDisplayName(getString(R.string.common_shuffle))
+            .setSessionCommand(SHUFFLE_COMMAND)
+            // The platform session, which the system media controls draw, only takes overflow buttons.
+            .setSlots(CommandButton.SLOT_OVERFLOW)
+            .build()
     private fun updateNormalization(player: androidx.media3.common.Player) {
         val sink = normalizingSink ?: return
         val enabled = SettingsStore.get(this).settings.value.audioNormalization
@@ -156,6 +198,8 @@ class SpotifeurPlaybackService : MediaSessionService() {
             return YouTubeChain(recent, kept)
         }
         private const val NEXT_TRACK_PRELOAD_US = 30_000_000L
+        private const val SHUFFLE_ACTION = "fr.spotifeur.action.SHUFFLE"
+        private val SHUFFLE_COMMAND = SessionCommand(SHUFFLE_ACTION, Bundle.EMPTY)
         /** Instrumented tests only. */
         @Volatile internal var currentNativeAudio: NativeAudioProvider? = null
     }
