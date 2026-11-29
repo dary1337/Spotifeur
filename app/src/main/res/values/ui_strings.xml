@@ -185,8 +185,6 @@
     <string name="lyrics_found_n_matches_format">Found %d match(es)</string>
     <string name="lyrics_loading">Loading lyrics…</string>
     <string name="lyrics_lrclib_uri">https://lrclib.net/</string>
-    <string name="lyrics_mode_static">Static</string>
-    <string name="lyrics_mode_synced">Synced</string>
     <string name="lyrics_not_found">Lyrics not found</string>
     <string name="lyrics_offset_minus_half">−.5</string>
     <string name="lyrics_offset_minus_point_one">−.1</string>

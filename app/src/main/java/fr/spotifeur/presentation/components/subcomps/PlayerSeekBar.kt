@@ -47,7 +47,10 @@ fun PlayerSeekBar(
     onSeek: (Long) -> Unit,
     onSeekPreview: ((Long?) -> Unit)? = null,
     isPlaying: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    leading: (@Composable () -> Unit)? = null,
+    label: (@Composable () -> Unit)? = null,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val progressFraction = remember(currentPosition, totalDuration) {
@@ -79,30 +82,18 @@ fun PlayerSeekBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(
-                elevation = 8.dp,          // nivel de sombra
-                shape = CircleShape,       // la misma forma de clip
-                clip = false               // importante: NO recortar la sombra
-            )
-            .clip(CircleShape)
+            .shadow(elevation = 8.dp, shape = shape, clip = false)
+            .clip(shape)
             .background(backgroundColor)
-            .padding(horizontal = 16.dp, vertical = 0.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = if (leading != null) 10.dp else 16.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-//        Text(
-//            modifier = Modifier.weight(0.2f),
-//            text = formatDuration(currentPosition),
-//            textAlign = TextAlign.Center,
-//            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-//            color = onBackgroundColor,
-//            fontSize = 12.sp
-//        )
-        WavySliderExpressive(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 0.dp),
-                //.weight(0.8f),
+        leading?.invoke()
+        Column(Modifier.weight(1f)) {
+            label?.invoke()
+            WavySliderExpressive(
+            modifier = Modifier.fillMaxWidth(),
             value = { seekFraction },
             onValueChange = { newFraction ->
                 isUserSeeking = true
@@ -130,14 +121,7 @@ fun PlayerSeekBar(
             wavelength = 30.dp, // Was waveLength
             isPlaying = isPlaying,
             semanticsLabel = "Playback position"
-        )
-//        Text(
-//            modifier = Modifier.weight(0.2f),
-//            text = formatDuration(totalDuration),
-//            textAlign = TextAlign.Center,
-//            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-//            color = onBackgroundColor,
-//            fontSize = 12.sp
-//        )
+            )
+        }
     }
 }

@@ -55,26 +55,19 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LyricsFloatingToolbar(
+fun LyricsTopBar(
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit,
-    showSyncedLyrics: Boolean?,
-    onShowSyncedLyricsChange: (Boolean) -> Unit,
-    hasSyncedLyrics: Boolean,
     onMoreClick: () -> Unit,
     backgroundColor: Color,
     onBackgroundColor: Color,
-    accentColor: Color,
-    onAccentColor: Color,
     // Draw-phase lambda: 0f = fully visible, 1f = dismissed. Read inside graphicsLayer to avoid recomposition per frame.
     backProgressProvider: () -> Float = { 0f }
 ) {
-    if (showSyncedLyrics == null) return
-
     Row(
         modifier = modifier
             .fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         val backInteractionSource = remember { MutableInteractionSource() }
@@ -111,47 +104,6 @@ fun LyricsFloatingToolbar(
                 tint = onBackgroundColor
             )
         }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ToggleSegmentButton(
-                modifier = Modifier.weight(1f).height(50.dp),
-                active = showSyncedLyrics,
-                enabled = hasSyncedLyrics,
-                activeColor = accentColor,
-                inactiveColor = backgroundColor,
-                activeContentColor = onAccentColor,
-                inactiveContentColor = onBackgroundColor,
-                activeCornerRadius = 50.dp,
-                onClick = { onShowSyncedLyricsChange(true) },
-                text = stringResource(R.string.lyrics_mode_synced),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            ToggleSegmentButton(
-                modifier = Modifier.weight(1f).height(50.dp),
-                active = !showSyncedLyrics,
-                enabled = true,
-                activeColor = accentColor,
-                inactiveColor = backgroundColor,
-                activeContentColor = onAccentColor,
-                inactiveContentColor = onBackgroundColor,
-                activeCornerRadius = 50.dp,
-                onClick = { onShowSyncedLyricsChange(false) },
-                text = stringResource(R.string.lyrics_mode_static),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        
-        Spacer(modifier = Modifier.width(8.dp))
 
         val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
         IconButton(

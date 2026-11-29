@@ -2,6 +2,10 @@ package fr.spotifeur.presentation.components
 
 import android.widget.Toast
 import fr.spotifeur.data.model.Song
+import androidx.compose.animation.Crossfade
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import fr.spotifeur.data.model.Lyrics
 import fr.spotifeur.R
 import androidx.activity.compose.BackHandler
@@ -136,7 +140,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
-import fr.spotifeur.presentation.components.subcomps.PlayingEqIcon
 import fr.spotifeur.utils.MultiLangRomanizer
 
 internal data class LyricsSheetColors(
@@ -436,18 +439,12 @@ fun LyricsSheet(
     var showSyncControls by remember { mutableStateOf(false) }
     var previewSeekPositionMs by remember(currentSong?.id) { mutableStateOf<Long?>(null) }
 
-    var showSyncedLyrics by remember(lyrics) {
-        mutableStateOf(
-            when {
-                !lyrics?.synced.isNullOrEmpty() -> true
-                !lyrics?.plain.isNullOrEmpty() -> false
-                else -> null
-            }
-        )
-    }
-
-    val hasSyncedLyrics = remember(lyrics) {
-        !lyrics?.synced.isNullOrEmpty()
+    val showSyncedLyrics = remember(lyrics) {
+        when {
+            !lyrics?.synced.isNullOrEmpty() -> true
+            !lyrics?.plain.isNullOrEmpty() -> false
+            else -> null
+        }
     }
 
     // Immersive Mode State
@@ -697,6 +694,21 @@ fun LyricsSheet(
             )
             val staticListState = rememberLazyListState()
 
+            AnimatedVisibility(
+                visible = !immersiveMode,
+                enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
+            ) {
+                LyricsTopBar(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    onNavigateBack = onBackClick,
+                    onMoreClick = { showMoreSheet = true },
+                    backgroundColor = backgroundColor,
+                    onBackgroundColor = onBackgroundColor,
+                    backProgressProvider = { backProgressProvider.value },
+                )
+            }
+
             // Lyrics Content (Weight 1)
             Box(
                 modifier = Modifier
@@ -704,44 +716,11 @@ fun LyricsSheet(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                // Track Info Header (Fixed at top)
-                AnimatedContent(
-                    targetState = currentSong,
-                    transitionSpec = {
-                        (fadeIn(animationSpec = tween(300)) + 
-                         scaleIn(initialScale = 0.9f, animationSpec = tween(300)))
-                        .togetherWith(fadeOut(animationSpec = tween(300)))
-                    },
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .zIndex(2f)
-                        .wrapContentWidth(),
-                    label = "headerAnimation"
-                ) { song ->
-                    LyricsTrackInfo(
-                        song = song,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(
-                                top = 4.dp, bottom = 24.dp, start = 18.dp, end = 18.dp
-                            )
-                            .background(
-                                color = backgroundColor,
-                                shape = CircleShape
-                            )
-                            .wrapContentWidth()
-                            .animateContentSize(), // Animate width changes
-                        backgroundColor = backgroundColor, // Distinct solid background
-                        contentColor = onBackgroundColor,
-                        isPlaying = isPlaying
-                    )
-                }
-
                 when (showSyncedLyrics) {
                     null -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(top = 110.dp, bottom = 24.dp, start = 24.dp, end = 24.dp)
+                            contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp, start = 24.dp, end = 24.dp)
                         ) {
                             item(key = "loader_or_empty") {
                                 Box(
@@ -774,7 +753,7 @@ fun LyricsSheet(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(horizontal = 24.dp),
-                                contentPadding = PaddingValues(top = 130.dp, bottom = 100.dp),
+                                contentPadding = PaddingValues(top = 40.dp, bottom = 100.dp),
                                 lines = synced,
                                 listState = syncedListState,
                                 playbackPositionFlow = playbackPositionFlow,
@@ -828,7 +807,7 @@ fun LyricsSheet(
                                 contentPadding = PaddingValues(
                                     start = 24.dp,
                                     end = 24.dp,
-                                    top = 130.dp,
+                                    top = 40.dp,
                                     bottom = 24.dp
                                 )
                             ) {
@@ -940,7 +919,7 @@ fun LyricsSheet(
                             .clip(RoundedCornerShape(playPauseCornerRadius))
                             .background(playPauseColor)
                             .clickable {
-                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 onPlayPause()
                             },
                         contentAlignment = Alignment.Center
@@ -971,7 +950,8 @@ fun LyricsSheet(
                     LyricsPlaybackSeekBar(
                         modifier = Modifier
                             .weight(1f)
-                            .height(50.dp),
+                            .height(78.dp),
+                        song = currentSong,
                         playbackPositionFlow = playbackPositionFlow,
                         backgroundColor = backgroundColor,
                         onBackgroundColor = onBackgroundColor,
@@ -982,26 +962,6 @@ fun LyricsSheet(
                         isPlaying = isPlaying
                     )
                 }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Floating Toolbar
-                LyricsFloatingToolbar(
-                    modifier = Modifier.padding(horizontal = 0.dp),
-                    showSyncedLyrics = showSyncedLyrics,
-                    hasSyncedLyrics = hasSyncedLyrics,
-                    onShowSyncedLyricsChange = { showSyncedLyrics = it },
-                    onNavigateBack = {
-                        onBackClick()
-                    },
-                    onMoreClick = { showMoreSheet = true },
-                    backgroundColor = backgroundColor,
-                    onBackgroundColor = onBackgroundColor,
-                    accentColor = accentColor,
-                    onAccentColor = onAccentColor,
-                    // Pass progress so the back button animates with the gesture (draw-phase).
-                    backProgressProvider = { backProgressProvider.value },
-                )
              }
             }
         }
@@ -1160,8 +1120,10 @@ fun LyricsSheet(
     }
 }
 
+/** The progress bar also names the track, so the lyrics need no header of their own. */
 @Composable
 private fun LyricsPlaybackSeekBar(
+    song: Song?,
     playbackPositionFlow: StateFlow<Long>,
     backgroundColor: Color,
     onBackgroundColor: Color,
@@ -1183,7 +1145,31 @@ private fun LyricsPlaybackSeekBar(
         onSeek = onSeekTo,
         onSeekPreview = onSeekPreviewChange,
         isPlaying = isPlaying,
-        modifier = modifier
+        modifier = modifier,
+        shape = RoundedCornerShape(26.dp),
+        leading = if (song == null) null else ({
+            Crossfade(targetState = song.albumArtUriString, label = "lyricsBarCover") { cover ->
+                SmartImage(
+                    model = cover ?: R.drawable.rounded_album_24,
+                    contentDescription = null,
+                    shape = RoundedCornerShape(16.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(58.dp),
+                )
+            }
+        }),
+        label = if (song == null) null else ({
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = onBackgroundColor)) { append(song.title) }
+                    withStyle(SpanStyle(color = onBackgroundColor.copy(alpha = 0.7f))) { append("  ·  ${song.displayArtist}") }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }),
     )
 }
 
@@ -1982,103 +1968,3 @@ internal fun resolveCurrentLineIndex(
     }?.index ?: -1
 }
 
-@Composable
-private fun LyricsTrackInfo(
-    song: Song?,
-    modifier: Modifier = Modifier,
-    backgroundColor: Color,
-    contentColor: Color,
-    isPlaying: Boolean
-) {
-    if (song == null) return
-
-    val albumShape = CircleShape
-
-    // Helper state to stop rotation when paused, but we want it to pause in place?
-    // Using infiniteTransition.animateFloat will reset on recomposition if spec changes or stops.
-    // For a realistic vinyl pause, we need a manual Animatable that loops.
-    // But for simplicity requested: "Animate the cover art to rotate... when music is playing".
-    // If we just use conditional Modifier.graphicsLayer rotation, it might jump.
-    // Let's use a simpler approach: if isPlaying, rotate.
-    
-    // Better approach for pausing rotation in place is non-trivial without a dedicated running time state.
-    // Given the constraints, I will use a simple AnimatedVisibility or just let it reset, OR
-    // use a monotonic clock if possible.
-    // Let's stick to infinite transition for running, and maybe 0f for static?
-    // Actually, user said "simulate a vinyl record". This implies continuous storage of rotation?
-    // I'll try to implement continuous rotation.
-    
-    val currentRotation = remember { Animatable(0f) }
-    
-    LaunchedEffect(isPlaying) {
-        if (isPlaying) {
-            // Spin forever. 8s per revolution halves the effective per-second animation work
-            // vs the original 4s cadence — visually still clearly a rotating "vinyl", but
-            // drives fewer Compose invalidations during long listening sessions.
-            while (true) {
-                currentRotation.animateTo(
-                    targetValue = currentRotation.value + 360f,
-                    animationSpec = tween(8000, easing = LinearEasing)
-                )
-            }
-        } else {
-             currentRotation.stop()
-        }
-    }
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        SmartImage(
-            model = song.albumArtUriString ?: R.drawable.rounded_album_24,
-            shape = albumShape,
-            contentDescription = "Cover Art",
-            modifier = Modifier
-                .size(66.dp)
-                .padding(6.dp)
-                .graphicsLayer {
-                    rotationZ = currentRotation.value % 360f
-                }
-                .clip(albumShape),
-            contentScale = ContentScale.Crop
-        )
-
-        Column(
-            modifier = Modifier
-                .weight(1f, fill = false) // Allow shrinking if content is small
-                .padding(vertical = 6.dp)
-                .padding(end = 6.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = contentColor,
-                    //textGeometricTransform = TextGeometricTransform(scaleX = (0.9f)),
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = song.displayArtist,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = contentColor.copy(alpha = 0.7f),
-                    //textGeometricTransform = TextGeometricTransform(scaleX = (0.9f)),
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-
-        PlayingEqIcon(
-            modifier = Modifier
-                .padding(start = 8.dp, end = 18.dp)
-                .size(width = 18.dp, height = 16.dp),
-            color = contentColor,
-            isPlaying = isPlaying
-        )
-    }
-}
