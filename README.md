@@ -153,9 +153,6 @@ official Spotify APK you supply.
 - [Native runtime](native-runtime/README.md)
 - [FAQ](docs/FAQ.md)
 - [Privacy](docs/PRIVACY.md)
-- [Contributing](CONTRIBUTING.md)
-- [Code of conduct](CODE_OF_CONDUCT.md)
-- [Security policy](SECURITY.md)
 
 ## Build and contribute
 
@@ -179,10 +176,6 @@ Without the APKM, `-PnativeRuntime=false` builds the app and runs the tests, but
 ```
 
 A build you make yourself is signed with your own key: uninstall a release build first (this erases the session and downloads).
-
-See [contributing](CONTRIBUTING.md), [issues](https://github.com/jean-voila/Spotifeur/issues)
-and [security reporting](SECURITY.md). The [CI](.github/workflows/build.yml) builds
-the app without the native runtime and runs unit tests and lint.
 
 ## Support
 
