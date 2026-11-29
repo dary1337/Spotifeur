@@ -1,11 +1,9 @@
 name: Build
 
+# Pull requests only: main gets nothing unreviewed, and a version bump runs every gate again in the release workflow.
 on:
-  push:
-    branches: [main]
-    paths-ignore: ["docs/**", "protocol/**", "**.md"]
   pull_request:
-    paths-ignore: ["docs/**", "protocol/**", "**.md"]
+    paths-ignore: ["docs/**", "protocol/**", "**.md", ".coderabbit.yaml"]
   workflow_dispatch:
 
 permissions:
