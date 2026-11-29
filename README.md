@@ -13,7 +13,6 @@
 
 [Download APK](https://github.com/dary1337/Spotifeur/releases/latest) · [FAQ](docs/FAQ.md) · [Build from source](#build-and-contribute) · [Protocol notes](protocol/)
 
-[![CI](https://github.com/dary1337/Spotifeur/actions/workflows/build.yml/badge.svg)](https://github.com/dary1337/Spotifeur/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/dary1337/Spotifeur?color=0f9d63)](https://github.com/dary1337/Spotifeur/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/dary1337/Spotifeur/total?color=0f9d63)](https://github.com/dary1337/Spotifeur/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-0f9d63)](LICENSE)
