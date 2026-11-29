@@ -99,6 +99,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
@@ -255,6 +256,11 @@ fun FullPlayerContent(
     }
     LaunchedEffect(song.id, showLyricsSheet) {
         if (showLyricsSheet) playerViewModel.loadLyricsForCurrentSong()
+    }
+    // Only the instance that opened the lyrics reports them closed: a prewarmed player never touches the flag.
+    DisposableEffect(showLyricsSheet) {
+        if (showLyricsSheet) playerViewModel.setLyricsOpen(true)
+        onDispose { if (showLyricsSheet) playerViewModel.setLyricsOpen(false) }
     }
     LaunchedEffect(lyricsSearchUiState) {
         if (lyricsSearchUiState is LyricsSearchUiState.Success && showFetchLyricsDialog) {

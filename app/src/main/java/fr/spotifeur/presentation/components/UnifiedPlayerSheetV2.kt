@@ -348,7 +348,9 @@ fun UnifiedPlayerSheetV2(
     val currentHorizontalPaddingStartPxProvider = sheetVisualState.currentHorizontalPaddingStartPxProvider
     val currentHorizontalPaddingEndPxProvider = sheetVisualState.currentHorizontalPaddingEndPxProvider
 
-    val queuePeekPx = with(density) {
+    // The lyrics cover the whole player, its bottom controls included: the queue stays out of sight under them.
+    val isLyricsOpen by playerViewModel.isLyricsOpen.collectAsStateWithLifecycle()
+    val queuePeekPx = if (isLyricsOpen) 0f else with(density) {
         (QueuePeekHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()).toPx()
     }
     val queueSheetState = rememberQueueSheetState(
@@ -365,7 +367,7 @@ fun UnifiedPlayerSheetV2(
     // The peek belongs to the settled full player: it leaves as soon as the player starts to close.
     val queuePeekAlphaProvider = remember(playerContentExpansionFraction) {
         {
-            if (latestPredictiveBackCollapseProgress.value > 0f) 0f
+            if (latestPredictiveBackCollapseProgress.value > 0f || playerViewModel.isLyricsOpen.value) 0f
             else ((playerContentExpansionFraction.value - 0.85f) / 0.15f).coerceIn(0f, 1f)
         }
     }

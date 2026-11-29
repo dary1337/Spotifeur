@@ -170,6 +170,9 @@ class PlayerViewModel(val model: SpotifeurModel, private val scope: CoroutineSco
     val predictiveBackSwipeEdge: StateFlow<Int?> = mutableSwipeEdge.asStateFlow()
     private val mutableMiniDismissing = MutableStateFlow(false)
     val isMiniPlayerDismissing: StateFlow<Boolean> = mutableMiniDismissing.asStateFlow()
+    private val mutableLyricsOpen = MutableStateFlow(false)
+    val isLyricsOpen: StateFlow<Boolean> = mutableLyricsOpen.asStateFlow()
+    fun setLyricsOpen(open: Boolean) { mutableLyricsOpen.value = open }
 
     fun expandPlayerSheet() { mutableSheetState.value = PlayerSheetState.EXPANDED }
     fun collapsePlayerSheet() { mutableSheetState.value = PlayerSheetState.COLLAPSED }
