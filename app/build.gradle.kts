@@ -21,8 +21,9 @@ android {
         applicationId = providers.gradleProperty("spotifeurTestApplicationId").getOrElse("dary1337.spotifeur")
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.7.1"
+        versionName = "1.8.0"
+        // Only the name is bumped: the code follows it (1.8.0 -> 10800), so every release installs over the last.
+        versionCode = versionName!!.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "NATIVE_RUNTIME", nativeRuntime.toString())
         buildConfigField("boolean", "FORCE_OFFLINE", project.hasProperty("spotifeurNoInternet").toString())
