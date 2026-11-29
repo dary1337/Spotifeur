@@ -37,6 +37,21 @@ subsequent successful check when no newer update takes priority. Fresh installs
 establish a baseline without showing this dialog. Unpublished versions are skipped;
 network failures are retried next launch.
 
+## Publishing a release of the fork
+
+Bumping `versionName` in `app/build.gradle.kts` on `main` is the whole release: `.github/workflows/release.yml`
+runs every gate with the engine, then publishes `vX.Y.Z` with a draft of the notes to edit on GitHub. A version
+already released is left alone; `versionCode` follows the name.
+
+| # | Input | Where |
+|---|-------|-------|
+| 1 | Signing key, PKCS12, alias `spotifeur` | secret `SPOTIFEUR_KEYSTORE_BASE64` (base64 of the file) |
+| 2 | Its store and key password | secret `SPOTIFEUR_KEYSTORE_PASSWORD` |
+| 3 | Native engine | the original project's `v1.7.1` APK, pinned by SHA-256, then hash-checked by `prepareSpotifyRuntime` |
+| 4 | Local builds with the same key | Gradle properties `spotifeurKeystore` and `spotifeurKeystorePassword` |
+
+The release carries `Spotifeur-vX.Y.Z.apk`, its `.sha256`, the commits since the last release and both digests.
+
 ## Download and installation contract
 
 - Public GitHub API only; no embedded GitHub token and no Spotify session headers.

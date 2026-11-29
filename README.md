@@ -9,7 +9,8 @@
 > - haptics matched to each action: transport keys, toggles, swipe thresholds, sliders
 > - a slimmer navigation bar, listening history grouped by day, double-tap on Search to type
 >
-> It installs as `dary1337.spotifeur` next to the original and takes its updates from this fork's releases.
+> It installs as `dary1337.spotifeur` next to the original and takes its updates from
+> [this fork's releases](https://github.com/dary1337/Spotifeur/releases/latest).
 > Everything below is the original project's description.
 
 <p align="center"><img src="docs/assets/img/banner.png" alt="Spotifeur — open-source music player for Android for Spotify, YouTube Music and local files, with a preview of the player" width="1200"></p>

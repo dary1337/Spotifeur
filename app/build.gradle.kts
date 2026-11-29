@@ -32,6 +32,21 @@ android {
         compose = true
         buildConfig = true
     }
+    // The fork's key, from Gradle properties locally or the environment in CI. Every build signed with it,
+    // debug included, can update the installed app; without it builds keep the default debug key.
+    val keystore = providers.gradleProperty("spotifeurKeystore").orElse(providers.environmentVariable("SPOTIFEUR_KEYSTORE"))
+    val keystorePassword = providers.gradleProperty("spotifeurKeystorePassword")
+        .orElse(providers.environmentVariable("SPOTIFEUR_KEYSTORE_PASSWORD"))
+    if (keystore.isPresent && keystorePassword.isPresent) {
+        val fork = signingConfigs.create("fork") {
+            storeFile = file(keystore.get())
+            storePassword = keystorePassword.get()
+            keyAlias = "spotifeur"
+            keyPassword = keystorePassword.get()
+        }
+        buildTypes.getByName("release").signingConfig = fork
+        buildTypes.getByName("debug").signingConfig = fork
+    }
     if (nativeRuntime) {
         // This supplied JNI version uses dotted FindClass names rejected by CheckJNI.
         // Run it with the same non-debuggable configuration as the source application.
